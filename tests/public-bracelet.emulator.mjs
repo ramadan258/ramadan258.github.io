@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
 import {doc,setDoc,getDoc,serverTimestamp} from 'firebase/firestore';
-import {emptyCatalog,emptyDay,applyCommand} from '../model.mjs';
+import {emptyCatalog,emptyDay,applyCommand,addDays} from '../model.mjs';
+import {trackingStart} from '../tracking-period.mjs';
 import {readCommittedMembers,projectId as targetProject} from '../scripts/bracelets/firestore-reader.mjs';
 import {derivePublicFrame} from '../scripts/bracelets/derive.mjs';
 
 const projectId='demo-wa3i-bracelets';
 if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:5377')throw Error('EXISTING_LOOPBACK_EMULATOR_REQUIRED');
 const env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port:5377,rules:readFileSync(new URL('../firestore.rules',import.meta.url),'utf8')}});
-const id='custom_member_new_'+'b'.repeat(32),uid='fictional-bracelet-owner',other='fictional-other-owner',date='2026-10-16';
+const id='custom_member_new_'+'b'.repeat(32),uid='fictional-bracelet-owner',other='fictional-other-owner',date=trackingStart;
 try{
   await env.withSecurityRulesDisabled(async context=>{
     const db=context.firestore();
@@ -42,10 +43,10 @@ try{
   };
   const snapshot=await readCommittedMembers(request);
   assert.equal(snapshot.members.find(m=>m.id===id).catalog.value,JSON.stringify(catalog));
-  const result=derivePublicFrame(snapshot.members,Date.parse('2026-10-17T12:00:00Z'));
-  // The live snapshot may be before Oct 17, so read the test day explicitly for the pure replay.
+  const result=derivePublicFrame(snapshot.members,Date.parse(addDays(date,1)+'T12:00:00Z'));
+  // Read the test day explicitly for the pure replay, independent of the emulator clock.
   const saved=await getDoc(doc(owner,`plannerMembers/${uid}/records/day:${date}`));
-  const replay=derivePublicFrame([{id,catalog:snapshot.members.find(m=>m.id===id).catalog,day:saved.data()}],Date.parse('2026-10-17T12:00:00Z'));
+  const replay=derivePublicFrame([{id,catalog:snapshot.members.find(m=>m.id===id).catalog,day:saved.data()}],Date.parse(addDays(date,1)+'T12:00:00Z'));
   assert.equal(replay.tiers[id],'gold');assert.ok(!JSON.stringify(result).includes('PRIVATE_EMULATOR'));
   console.log('PUBLIC_BRACELET_EMULATOR_OK: private clock save, isolation, forged publication denied, consistent REST read, derivation replay');
 }finally{await env.clearFirestore();await env.cleanup();}

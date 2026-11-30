@@ -1,4 +1,4 @@
-import {readDeviceData,createBackup,parseBackup,restoreBackup} from './device-data.mjs?v=restore2';
+import {readDeviceData,createBackup,parseBackup,restoreBackup} from './device-data.mjs?v=start20261130';
 
 export function restoreFailureMessage(error) {
   if(error?.message==='LOCAL_DATA_CHANGED_REVIEW_AGAIN')return 'تغيّرت بيانات الجهاز أثناء المراجعة. اختر الملف مجددًا؛ لم تُستبدل البيانات.';

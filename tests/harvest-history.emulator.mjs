@@ -2,17 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixtures,projectId} from './emulator-fixtures.mjs';
 import {createPlannerStore} from '../planner-store.js';
-import {emptyCatalog,emptyDay} from '../model.mjs';
+import {emptyCatalog,emptyDay,addDays,weekday} from '../model.mjs';
+import {trackingStart} from '../tracking-period.mjs';
 import {habitAnswer,reportSteps} from '../report-wizard.mjs';
 import {analyze} from '../harvest-model.mjs';
 import {deriveBracelet} from '../bracelet-model.mjs';
 
 test('historical member edit persists with existing emulator rules and cannot write another UID',async()=>{
-  const fixture=await fixtures(),{members,fs,environment}=fixture,member=members[0],today='2026-10-21',date='2026-10-20',stores=[];
+  const fixture=await fixtures(),{members,fs,environment}=fixture,member=members[0],today=addDays(trackingStart,5),date=addDays(trackingStart,4),stores=[];
   const open=async()=>{const store=await createPlannerStore({fs,db:member.db,uid:member.uid,projectId,isCurrent:()=>true,today,outbox:{load:async()=>[],save:async()=>{},close(){}}});stores.push(store);return store;};
   try{
     const catalog=emptyCatalog(),day=emptyDay(date);day.report.summary='Keep historical report';day.habitStatus.other='no';
-    catalog.habits=[{id:'past',deletedAt:null,versions:[{effective:'2026-10-16',name:'Original historical habit',days:[1],active:true},{effective:today,name:'New current schedule',days:[2],active:true}]},{id:'other',deletedAt:today,versions:[{effective:'2026-10-16',name:'Archived later',days:[1],active:true},{effective:today,name:'Archived later',days:[1],active:false}]}];
+    catalog.habits=[{id:'past',deletedAt:null,versions:[{effective:trackingStart,name:'Original historical habit',days:[weekday(date)],active:true},{effective:today,name:'New current schedule',days:[weekday(today)],active:true}]},{id:'other',deletedAt:today,versions:[{effective:trackingStart,name:'Archived later',days:[weekday(date)],active:true},{effective:today,name:'Archived later',days:[weekday(date)],active:false}]}];
     await environment.withSecurityRulesDisabled(async context=>{
       const db=context.firestore();
       for(const [key,value] of [['catalog',catalog],['day:'+date,day]])await fs.setDoc(fs.doc(db,'plannerMembers',member.uid,'records',key),{key,value:JSON.stringify(value),revision:1,updatedAt:fs.serverTimestamp()});

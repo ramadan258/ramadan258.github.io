@@ -1,4 +1,4 @@
-import {trackingStart,trackingTimeZone,localTimeZone} from './tracking-period.mjs';
+import {trackingStart,trackingTimeZone,localTimeZone} from './tracking-period.mjs?v=start20261130';
 export const weekdays = ['الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'];
 export const timeZone = trackingTimeZone;
 export function validTimeZone(zone) {

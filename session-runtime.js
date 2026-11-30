@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const base=new URL('./',document.currentScript.src),home=new URL('index.html?release=20261016-bfe99997866b',base).href;
+  const base=new URL('./',document.currentScript.src),home=new URL('index.html?release=20261130-79c57508ccad',base).href;
   const config=window.__WA3I_SESSION_CONFIG,projectId=window.__WA3I_FIREBASE_CONFIG?.projectId;
   const adminMode=new URL(location.href).pathname.endsWith('/index.html')&&new URL(location.href).searchParams.get('admin')==='1';
   if(adminMode)document.documentElement.dataset.adminPage='true';
@@ -12,7 +12,7 @@
     'tribe_report_state_v2','tribe_reports_archive_v2','wa3i_slip_report_state_v1','wa3i_pulse_48_state_v1','wa3i_weekly_mirror_state_v1']);
   const privateKey=key=>formKeys.has(key)||Boolean(SESSION.session&&key.startsWith(`wa3i_${SESSION.session.member.id}_`));
   const cacheKey=key=>`wa3i-public-v2:${projectId}:${key}`;
-  const guestNamespace=`wa3i-device-guest-v1:${encodeURIComponent(projectId)}:${encodeURIComponent(base.pathname)}`;
+  const guestNamespace=`wa3i-device-guest-v1:${encodeURIComponent(projectId)}:${encodeURIComponent(base.pathname)}:period-${config.officialLaunchDate}`;
   const guestModeKey='wa3i-guest-session-v1:'+guestNamespace;
   const perf=window.WA3I_PERFORMANCE||{start(){},end(){},mark(){},duration(){}};
   let cloudPromise,authPromise,authHandle,authModule,cloudLogin,cloudFormsReady,resolveGuest,guestPrepared,dbHandle;
@@ -61,7 +61,7 @@
   SESSION.formsReady=async()=>{
     if(SESSION.session?.kind!=='guest'){await startCloud();return cloudFormsReady();}
     if(!store){
-      const {activeNamespace}=await import(new URL('device-data.mjs',base).href);
+      const {activeNamespace}=await import(new URL('device-data.mjs?v=start20261130',base).href);
       const active=activeNamespace(localStorage,guestNamespace);
       const generation=epoch,assert=()=>{if(generation!==epoch||SESSION.session?.kind!=='guest')throw Error('STALE_SESSION');};
       store={storage:{
