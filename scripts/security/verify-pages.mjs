@@ -33,7 +33,7 @@ const context={window:{}};vm.runInNewContext(readFileSync(resolve(root,'session-
 assert.equal(context.window.__WA3I_FIREBASE_CONFIG.projectId,'tribe-app-e3e9c');
 assert.equal(context.window.__WA3I_SESSION_CONFIG.directoryWritesEnabled,true);
 assert.equal(context.window.__WA3I_SESSION_CONFIG.adminUid,'OpXzKToeVbd9xp1KHuqnD95yXlm2');
-assert.equal(context.window.__WA3I_SESSION_CONFIG.officialLaunchDate,'2026-10-16');
+assert.equal(context.window.__WA3I_SESSION_CONFIG.officialLaunchDate,'2026-11-30');
 assert.equal(context.window.__WA3I_SESSION_CONFIG.publicBracelets,false);
 assert.equal(context.window.__WA3I_SESSION_CONFIG.emulators,undefined);
 console.log(JSON.stringify({pagesOutput:root,files:count,developmentFilesExcluded:true,secretScan:'passed',productionConfig:'verified'}));

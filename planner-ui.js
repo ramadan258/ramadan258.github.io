@@ -35,7 +35,7 @@ function run(command) {
 function saveStatus() {
   const state=store.status();$('#saveStatus').textContent=state.error==='CONFLICT'?'تعارض مع جلسة أخرى؛ مسودتك محفوظة هنا':state.error?'لم يكتمل الحفظ؛ أعد المحاولة قبل المغادرة':state.pending?'جارٍ الحفظ…':state.local?'محفوظ على هذا الجهاز فقط':'محفوظ في الحساب';
   $('#retrySave').hidden=!state.error;$('#saveStatus').dataset.error=!!state.error;
-  if(today<trackingStart&&!state.error&&!state.pending)$('#saveStatus').textContent='تبدأ المتابعة في 16 أكتوبر 2026';
+  if(today<trackingStart&&!state.error&&!state.pending)$('#saveStatus').textContent='تبدأ المتابعة في '+new Intl.DateTimeFormat('ar',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(trackingStart+'T12:00:00Z'));
   $('#dayDetailsSaveStatus').textContent=$('#saveStatus').textContent;$('#dayDetailsSaveStatus').dataset.error=!!state.error;
   $('#saveDayChanges').disabled=state.saving||!canEditDay(harvest?.selectedDay());
   if(state.error==='CONFLICT'&&!$('#resolveConflict')) {
@@ -184,7 +184,7 @@ $('.tabs').addEventListener('keydown',event=>{
   if(next!==null){event.preventDefault();selectTab(next,true);}
 });
 $('#khutayWindow').addEventListener('cancel',event=>{if(event.target!==event.currentTarget)return;event.preventDefault();if(editor)closeEditor();else void leave();});
-async function leave(){if(await window.WA3I_SESSION.safeLeave())location.href='./index.html?release=20261016-bfe99997866b';}
+async function leave(){if(await window.WA3I_SESSION.safeLeave())location.href='./index.html?release=20261130-79c57508ccad';}
 $('#closePreview').onclick=leave;$('#launchPreview').onclick=()=>$('#khutayWindow').showModal();
 window.addEventListener('wa3i-session-cleared',()=>{document.body.replaceChildren();});
 async function resolveConflict() {

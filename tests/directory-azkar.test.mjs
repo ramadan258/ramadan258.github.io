@@ -18,7 +18,7 @@ test('approved permanent-delete release preserves the prior rules outside the di
  const config={window:{}};vm.runInNewContext(read('../session-config.js'),config);
  assert.equal(config.window.__WA3I_SESSION_CONFIG.directoryWritesEnabled,true);
  assert.equal(config.window.__WA3I_SESSION_CONFIG.adminUid,'OpXzKToeVbd9xp1KHuqnD95yXlm2');
- assert.equal(config.window.__WA3I_SESSION_CONFIG.officialLaunchDate,'2026-10-16');
+ assert.equal(config.window.__WA3I_SESSION_CONFIG.officialLaunchDate,'2026-11-30');
  assert.equal(config.window.__WA3I_SESSION_CONFIG.publicBracelets,false);
 });
 

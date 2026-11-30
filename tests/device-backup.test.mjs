@@ -4,11 +4,11 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createGuestPlanner as publishedGuestPlanner} from './fixtures/published-guest-store.mjs';
 import {createGuestPlanner} from '../guest-store.js';
-import {deviceNamespace,plannerPrefix,restorePointer,readDeviceData,createBackup,parseBackup,restoreBackup} from '../device-data.mjs';
+import {deviceNamespace,activeNamespace,plannerPrefix,restorePointer,readDeviceData,createBackup,parseBackup,restoreBackup} from '../device-data.mjs';
 import {dayStats,emptyCatalog,emptyDay} from '../model.mjs';
 import {restoreFailureMessage} from '../device-settings.mjs';
 
-const namespace=deviceNamespace('demo-device-upgrade','/'),today='2026-10-18',first='2026-10-16';
+const namespace=deviceNamespace('demo-device-upgrade','/'),today='2026-12-02',first='2026-11-30';
 function storage(){const values=new Map();return {values,get length(){return values.size;},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)};}
 function unorderedStorage(){
  const local=storage(),rank=key=>createHash('sha256').update(key).digest('hex');
@@ -18,7 +18,7 @@ function unorderedStorage(){
 function multiDayBackup(){
  const catalog=emptyCatalog();
  catalog.habits=Array.from({length:12},(_,index)=>({id:'test_'+index,deletedAt:null,versions:[{effective:first,name:'Dummy habit '+index,days:[0,1,2,3,4,5,6],active:true}]}));
- const days=Object.fromEntries(['2026-10-16','2026-10-17','2026-10-18','2026-10-19'].map(date=>{
+ const days=Object.fromEntries(['2026-11-30','2026-12-01','2026-12-02','2026-12-03'].map(date=>{
    const day=emptyDay(date);day.habitStatus={test_0:'done',test_1:'no',test_2:'unanswered'};day.report.summary='Dummy report '+date;return [date,day];
  }));
  return createBackup({catalog,days,forms:{wa3i_pulse_48_state_v1:'{"dummy":"saved"}',wa3i_guest_streak:'3'}});
@@ -26,19 +26,20 @@ function multiDayBackup(){
 const reverseKeys=value=>Array.isArray(value)?value.map(reverseKeys):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).reverse().map(([key,child])=>[key,reverseKeys(child)])):value;
 const open=local=>createGuestPlanner({storage:local,namespace,events:new EventTarget(),today});
 async function populate(create,local){
+ activeNamespace(local,namespace);
  const store=create({storage:local,namespace,events:new EventTarget(),today:first});
  for(const id of ['done','no','empty'])store.dispatch({type:'habit',id,name:'عادة '+id,days:[0,1,2,3,4,5,6]});
  for(const [id,status] of [['done','done'],['no','no'],['empty','unanswered']])store.dispatch({type:'habitStatus',id,date:first,status});
  store.dispatch({type:'report',date:first,fields:{summary:'تقرير محفوظ <script>لا ينفذ</script>',feeling:'مطمئن',gratitude:'نعمة'}});await store.flush();
  const before=store.snapshot();store.close();return before;
 }
-test('upgrade from the actual published guest implementation preserves the same-origin keys and all historical answers',async()=>{
+test('current-period guest records preserve their keys and historical answers across reopen',async()=>{
  const local=storage();
  const expected=await populate(publishedGuestPlanner,local),raw=new Map(local.values);
  const current=open(local);assert.deepEqual(current.snapshot(),expected);current.close();assert.deepEqual(local.values,raw);
  const reopened=open(local);assert.deepEqual(dayStats(reopened.snapshot().catalog,reopened.snapshot().days,first,today),dayStats(expected.catalog,expected.days,first,today));
  assert.equal(reopened.snapshot().days[first].report.gratitude,'نعمة');reopened.close();
- assert.ok([...local.values.keys()].every(key=>key.startsWith(plannerPrefix(namespace))));
+ assert.ok(local.getItem(plannerPrefix(namespace)+'catalog'));
 });
 test('backup restores to a different device without Auth, cloud ownership or date changes',async()=>{
  const old=storage();await populate(createGuestPlanner,old);old.setItem(namespace+':forms:wa3i_pulse_48_state_v1','{"saved":"local"}');
@@ -69,7 +70,7 @@ test('restore is confirmed, fenced against concurrent changes and atomic on quot
 });
 test('malformed, foreign-period, credential-bearing and prototype-polluting backups are rejected before writes',async()=>{
  const local=storage();await populate(createGuestPlanner,local);const backup=createBackup(readDeviceData(local,namespace));
- for(const change of [value=>{value.version=99;},value=>{value.trackingPeriod='2026-10-15';},value=>{value.data.forms.firebaseToken='secret';},value=>{value.data.days[first].habitStatus.no='invalid';},value=>{value.data.catalog.habits[0].versions[0].days=[7];}]){
+ for(const change of [value=>{value.version=99;},value=>{value.trackingPeriod='2026-11-29';},value=>{value.data.forms.firebaseToken='secret';},value=>{value.data.days[first].habitStatus.no='invalid';},value=>{value.data.catalog.habits[0].versions[0].days=[7];}]){
    const copy=structuredClone(backup);change(copy);assert.throws(()=>parseBackup(JSON.stringify(copy)));
  }
  assert.throws(()=>parseBackup('{bad'));assert.throws(()=>parseBackup(JSON.stringify(backup).replace('"forms":{}','"forms":{"__proto__":{}}')));
@@ -159,10 +160,10 @@ test('restore errors identify quota only when storage reports quota and never ex
  assert.doesNotMatch(generic,/مساحة|DO_NOT_EXPOSE_PRIVATE_ERROR/);
 });
 
-test('settings and restore implementation use fresh dependency URLs without changing stored data keys',()=>{
+test('settings use fresh dependency URLs and the explicit new period namespace',()=>{
  const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
- assert.match(read('local-shell.mjs'),/import\('\.\/device-settings.mjs\?v=restore2'\)/);
- assert.match(read('device-settings.mjs'),/from '\.\/device-data.mjs\?v=restore2'/);
- assert.equal(namespace,'wa3i-device-guest-v1:demo-device-upgrade:%2F');
- assert.equal(plannerPrefix(namespace),namespace+':tracking-2026-10-16:planner:');
+ assert.match(read('local-shell.mjs'),/import\('\.\/device-settings.mjs\?v=start20261130'\)/);
+ assert.match(read('device-settings.mjs'),/from '\.\/device-data.mjs\?v=start20261130'/);
+ assert.equal(namespace,'wa3i-device-guest-v1:demo-device-upgrade:%2F:period-2026-11-30');
+ assert.equal(plannerPrefix(namespace),namespace+':tracking-2026-11-30:planner:');
 });

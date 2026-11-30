@@ -1,14 +1,35 @@
-import {trackingStart} from './tracking-period.mjs';
-import {validDate,validTimeZone,emptyCatalog} from './model.mjs';
+import {trackingStart} from './tracking-period.mjs?v=start20261130';
+import {validDate,validTimeZone,emptyCatalog} from './model.mjs?v=start20261130';
 import {withGuestLock} from './guest-lock.js';
 
-export const deviceNamespace=(project,path)=>`wa3i-device-guest-v1:${encodeURIComponent(project)}:${encodeURIComponent(path)}`;
+export const deviceNamespace=(project,path)=>`wa3i-device-guest-v1:${encodeURIComponent(project)}:${encodeURIComponent(path)}:period-${trackingStart}`;
 export const restorePointer=namespace=>namespace+':active-restore-v1';
 export const plannerPrefix=namespace=>namespace+':tracking-'+trackingStart+':planner:';
 export const formKeys=new Set(['wa3i_daily_report_state_v1','wa3i_daily_report_archive_v1','wa3i_ramadan_report_state_v1','wa3i_ramadan_report_archive_v1',
   'tribe_report_state_v2','tribe_reports_archive_v2','wa3i_slip_report_state_v1','wa3i_pulse_48_state_v1','wa3i_weekly_mirror_state_v1',
   'wa3i_guest_streak','wa3i_guest_last_completed_date','wa3i_guest_rescue_center_v1']);
+export function prepareDevicePeriod(storage,namespace) {
+  const suffix=':period-'+trackingStart;
+  if(!namespace.startsWith('wa3i-device-guest-v1:')||!namespace.endsWith(suffix))return;
+  const marker=namespace+':reset-complete-v1';
+  if(storage.getItem(marker)===trackingStart)return;
+  const previous=namespace.slice(0,-suffix.length),keys=[];
+  const owned=key=>{
+    if(!key?.startsWith(previous+':'))return false;
+    const tail=key.slice(previous.length+1).replace(/^restore:[a-f0-9-]{36}:/,'');
+    if(/^(?:tracking-\d{4}-\d{2}-\d{2}:)?planner:(?:catalog|day:\d{4}-\d{2}-\d{2})$/.test(tail))return true;
+    if(!tail.startsWith('forms:'))return false;
+    try{return formKeys.has(decodeURIComponent(tail.slice(6)));}catch{return false;}
+  };
+  for(let index=0;index<storage.length;index++){const key=storage.key(index);if(owned(key))keys.push(key);}
+  // Fence older tabs before removing their records; the new period uses a separate namespace.
+  storage.setItem(restorePointer(previous),previous+':restore:00000000-0000-4000-8000-202611300000');
+  for(const key of keys)storage.removeItem(key);
+  if(keys.some(key=>storage.getItem(key)!==null))throw Error('LOCAL_PERIOD_RESET_FAILED');
+  storage.setItem(marker,trackingStart);
+}
 export function activeNamespace(storage,namespace) {
+  prepareDevicePeriod(storage,namespace);
   const pointer=storage.getItem(restorePointer(namespace));
   if(pointer===null)return namespace;
   if(!pointer.startsWith(namespace+':restore:')||!/^[a-f0-9-]{36}$/.test(pointer.slice((namespace+':restore:').length)))throw Error('LOCAL_RESTORE_POINTER_INVALID');

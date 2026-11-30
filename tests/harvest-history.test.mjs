@@ -9,7 +9,7 @@ import {analyze,columnBalance} from '../harvest-model.mjs';
 import {reportSteps,habitAnswer} from '../report-wizard.mjs';
 import {deriveBracelet,createBraceletTracker} from '../bracelet-model.mjs';
 
-const first='2026-10-16',previous='2026-10-20',today='2026-10-21',all=[0,1,2,3,4,5,6];
+const first='2026-11-30',previous='2026-12-04',today='2026-12-05',all=[0,1,2,3,4,5,6];
 function storage(){const values=new Map();return {values,get length(){return values.size;},key:i=>[...values.keys()][i],getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key)};}
 const create=(local,namespace='one',clock=()=>today)=>createGuestPlanner({storage:local,namespace:deviceNamespace('demo-harvest-history',namespace),events:new EventTarget(),clock});
 async function populate(local){
@@ -40,8 +40,8 @@ test('past-day edits use historical names/schedules, including now archived or d
     assert.equal(dayStats(after.catalog,after.days,previous,today).completed,3);
     assert.equal(dayStats(after.catalog,after.days,today,today).completed,0);
     assert.throws(()=>store.dispatch({type:'habitStatus',id:'new',date:previous,status:'done'}),/NOT_SCHEDULED/);
-    assert.throws(()=>store.dispatch({type:'habitStatus',id:'changed',date:'2026-10-22',status:'done'}),/NOT_SCHEDULED/);
-    assert.throws(()=>store.dispatch({type:'habitStatus',id:'changed',date:'2026-10-15',status:'done'}),/NOT_SCHEDULED/);
+    assert.throws(()=>store.dispatch({type:'habitStatus',id:'changed',date:'2026-12-06',status:'done'}),/NOT_SCHEDULED/);
+    assert.throws(()=>store.dispatch({type:'habitStatus',id:'changed',date:'2026-11-29',status:'done'}),/NOT_SCHEDULED/);
   }finally{store.close();}
 });
 
@@ -87,13 +87,13 @@ test('history controls dispatch only to the open, loaded eligible date and prese
   const start=source.indexOf('function canEditDay('),end=source.indexOf('\nfunction renderDayDetails',start),commands=[];
   const scope={catalog:{started:first},trackingStart:first,today,days:{[previous]:{habitStatus:{done:'done',no:'no'}}},expanded:{},escape:value=>String(value).replaceAll('<','&lt;'),icon:()=>'',store:{status:()=>({readError:null}),hasRange:()=>true}};
   vm.createContext(scope);vm.runInContext(source.slice(start,end),scope);
-  assert.equal(scope.canEditDay(previous),true);assert.equal(scope.canEditDay('2026-10-15'),false);assert.equal(scope.canEditDay('2026-10-22'),false);
+  assert.equal(scope.canEditDay(previous),true);assert.equal(scope.canEditDay('2026-11-29'),false);assert.equal(scope.canEditDay('2026-12-06'),false);
   scope.store.hasRange=()=>false;assert.equal(scope.canEditDay(previous),false);scope.store.hasRange=()=>true;
   scope.store.status=()=>({readError:'READ_FAILED'});assert.equal(scope.canEditDay(previous),false);scope.store.status=()=>({});
   const items=['done','no','blank'].map(id=>({id,name:'Habit <'+id}));
   const rendered=scope.dayList('habits',items,previous,true,true);
   assert.equal((rendered.match(/type="checkbox"/g)||[]).length,3);assert.equal((rendered.match(/ checked/g)||[]).length,1);assert.match(rendered,/دون إجابة/);assert.match(rendered,/غير مكتملة/);assert.match(rendered,/Habit &lt;/);
-  assert.doesNotMatch(scope.dayList('habits',items,'2026-10-22',true,false),/type="checkbox"/);
+  assert.doesNotMatch(scope.dayList('habits',items,'2026-12-06',true,false),/type="checkbox"/);
   const blockStart=source.indexOf('  if(input.dataset.dayHabit){'),blockEnd=source.indexOf("\n  if(input.id==='dayPicker'",blockStart),block=source.slice(blockStart,blockEnd);
   Object.assign(scope,{input:{dataset:{dayHabit:'done',date:previous},checked:true},harvest:{selectedDay:()=>previous},$:()=>({open:true}),render:()=>{},renderDayDetails:()=>{},run:command=>{commands.push(command);return true;}});
   vm.runInContext('(function(){'+block+'})()',scope);assert.equal(commands.length,1);assert.equal(commands[0].date,previous);assert.equal(commands[0].status,'done');

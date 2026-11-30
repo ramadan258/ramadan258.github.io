@@ -8,7 +8,7 @@ import {readCommittedMembers,firestoreTransport,admin,projectId} from '../script
 import {assertPublisherEnvironment,publishFrame} from '../scripts/bracelets/publish.mjs';
 import {parsePublicBracelets,publicBraceletView,createPublicBraceletReader,braceletPollMs,braceletFreshnessMs} from '../public-bracelet.mjs';
 
-const first='2026-10-16',instant=Date.parse('2026-10-17T12:00:00Z');
+const first='2026-11-30',instant=Date.parse('2026-12-01T12:00:00Z');
 const id='custom_member_new_'+'a'.repeat(32),uid='fictional-account';
 const record=(key,value)=>({key,value:JSON.stringify(value),revision:1});
 function fixture(done=1,total=1,zone='UTC') {
@@ -31,11 +31,11 @@ test('trusted public derivation respects exact color boundaries and publishes co
 });
 
 test('first publication uses each owner\'s closed day, never the viewer timezone or today',()=>{
-  const time=Date.parse('2026-10-16T16:00:00Z'),tokyo=fixture(1,1,'Asia/Tokyo'),la={...fixture(1,1,'America/Los_Angeles'),id:'member_2'};
+  const time=Date.parse('2026-11-30T16:00:00Z'),tokyo=fixture(1,1,'Asia/Tokyo'),la={...fixture(1,1,'America/Los_Angeles'),id:'member_2'};
   const result=derivePublicFrame([tokyo,la],time);
   assert.equal(result.tiers[id],'gold');assert.equal(result.tiers.member_2,'neutral');
   assert.deepEqual(publicBraceletView(result,id,{now:time}),publicBraceletView(result,id,{now:time}));
-  const current=fixture();current.day=record('day:2026-10-17',{...emptyDay('2026-10-17'),habitStatus:{h0:'done'}});
+  const current=fixture();current.day=record('day:2026-12-01',{...emptyDay('2026-12-01'),habitStatus:{h0:'done'}});
   assert.equal(derivePublicFrame([current],instant).tiers[id],'neutral');
 });
 
@@ -48,27 +48,27 @@ test('missing/negative/unanswered stay distinct; no eligible, unknown zone and c
   assert.equal(derivePublicFrame([fixture(0,0)],instant).tiers[id],'neutral');
   assert.equal(derivePublicFrame([fixture(1,1,'not-a-zone')],instant).tiers[id],'neutral');
   assert.equal(derivePublicFrame([{id,catalog:{},day:null}],instant).tiers[id],'neutral');
-  const invalid=fixture();invalid.catalog.value=invalid.catalog.value.replace('2026-10-16','2026-10-15');
+  const invalid=fixture();invalid.catalog.value=invalid.catalog.value.replace('2026-11-30','2026-11-29');
   assert.equal(derivePublicFrame([invalid],instant).tiers[id],'neutral');
 });
 
 test('historical schedule and report edits use the existing habit status source',()=>{
   let catalog=JSON.parse(fixture().catalog.value),day=JSON.parse(fixture().day.value);
-  catalog=applyCommand(catalog,{[first]:day},{type:'habitArchive',id:'h0'},'2026-10-17').catalog;
+  catalog=applyCommand(catalog,{[first]:day},{type:'habitArchive',id:'h0'},'2026-12-01').catalog;
   assert.equal(derivePublicFrame([{id,catalog:record('catalog',catalog),day:record('day:'+first,day)}],instant).tiers[id],'gold');
-  day=applyCommand(catalog,{[first]:day},{type:'habitStatus',id:'h0',date:first,status:'no'},'2026-10-17')['day:'+first];
+  day=applyCommand(catalog,{[first]:day},{type:'habitStatus',id:'h0',date:first,status:'no'},'2026-12-01')['day:'+first];
   assert.equal(derivePublicFrame([{id,catalog:record('catalog',catalog),day:record('day:'+first,day)}],instant).tiers[id],'red');
   assert.equal(derivePublicFrame([{id,catalog:record('catalog',catalog),day:null}],instant+86400000).tiers[id],'neutral');
 });
 
 test('UTC expiry neutralizes all old colors at earliest local midnight, including DST',()=>{
   for(const [iso,zone,next] of [
-    ['2026-10-17T23:50:00Z','UTC','2026-10-18T00:00:00Z'],
+    ['2026-12-01T23:50:00Z','UTC','2026-12-02T00:00:00Z'],
     ['2026-10-24T22:30:00Z','Europe/Stockholm','2026-10-25T23:00:00Z'],
-    ['2026-10-16T15:10:00Z','Asia/Tokyo','2026-10-17T15:00:00Z'],
+    ['2026-11-30T15:10:00Z','Asia/Tokyo','2026-12-01T15:00:00Z'],
   ])assert.equal(nextLocalMidnight(Date.parse(iso),zone),Date.parse(next));
-  const time=Date.parse('2026-10-17T23:50:00Z'),value=derivePublicFrame([fixture()],time);
-  assert.equal(value.validUntil,Date.parse('2026-10-18T00:00:00Z'));
+  const time=Date.parse('2026-12-01T23:50:00Z'),value=derivePublicFrame([fixture()],time);
+  assert.equal(value.validUntil,Date.parse('2026-12-02T00:00:00Z'));
   assert.equal(publicBraceletView(value,id,{now:value.validUntil-1}).tier,'gold');
   assert.equal(publicBraceletView(value,id,{now:value.validUntil}).tier,'neutral');
 });
