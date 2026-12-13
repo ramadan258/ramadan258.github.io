@@ -52,7 +52,6 @@ function startApp() {
   wireAdminQuickMenu();
   wireMemberCanvasWindows();
   applyStandaloneViewMode();
-  mountMemberCanvasMembersSection();
   hideGate();
 
   // Let the member cards paint first; the rest of the dashboard can initialize immediately after.

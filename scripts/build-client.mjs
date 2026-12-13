@@ -1,4 +1,4 @@
-import {build} from 'esbuild';
+import {build,transform} from 'esbuild';
 import {readFileSync,writeFileSync,readdirSync,unlinkSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -6,11 +6,29 @@ import {trackingStart} from '../tracking-period.mjs';
 import {buildPublicDirectory} from './public-directory-build.mjs';
 buildPublicDirectory();
 const sha=value=>createHash('sha256').update(value).digest('hex').slice(0,12);
-const editable=['.','js'].flatMap(directory=>readdirSync(directory).filter(name=>/\.(?:html|js|mjs|css|json)$/.test(name)).map(name=>directory+'/'+name)).sort();
+const editable=['.','js','css'].flatMap(directory=>readdirSync(directory).filter(name=>/\.(?:html|js|mjs|css|json)$/.test(name)).map(name=>directory+'/'+name)).sort();
+const plannerStyles=['planner','session','extension','bracelet','css/design','css/planner-shell'];
+const bundles={
+  canvas:['style','today','session','css/index-page','css/member-dashboard-redesign','bracelet','device-settings','admin','css/design','css/panels','css/home'],
+  steps:[...plannerStyles,'harvest','mobile-shell','css/steps'],
+  report:[...plannerStyles,'report-wizard'],
+  azkar:['style','today','session','css/design','css/panels']
+};
+// Keep page-specific styles out of the other routes. Resolve relative assets from client/.
+for(const [name,files] of Object.entries(bundles)){
+  const contents=files.map(file=>readFileSync(file+'.css','utf8')).join('\n');
+  const {code,warnings}=await transform(contents,{loader:'css',minify:true,target:'es2022'});
+  if(warnings.length)throw Error(warnings.map(w=>w.text).join('\n'));
+  writeFileSync('client/'+name+'.css',code);
+}
 const normalize=source=>source.replaceAll('\r\n','\n').replace(/release=[a-zA-Z0-9-]+/g,'release=BUILD')
   .replace(/(?:client|vendor)\/([a-z-]+)-[A-Z0-9]+\.js/g,'$1.js').replace(/\?v=[a-z0-9]+/g,'?v=BUILD');
 const release=trackingStart.replaceAll('-','')+'-'+sha(editable.map(path=>path+'\n'+normalize(readFileSync(path,'utf8'))).join('\n'));
 for(const path of editable){const source=readFileSync(path,'utf8'),changed=source.replace(/release=[a-zA-Z0-9-]+/g,'release='+release);if(changed!==source)writeFileSync(path,changed);}
+// These classic scripts share global declarations with the existing admin and content scripts.
+const home=['js/main.js','js/home-windows.js'].map(file=>readFileSync(file,'utf8')).join('\n;\n');
+const homeScript=await transform(home,{loader:'js',minifyWhitespace:true,target:'es2022'});
+writeFileSync('client/home.js',homeScript.code);
 const sources=['planner-ui','report-ui','bracelet-ui','private-store','verify-session','server-read-pool','cloud-write-guard'];
 const currentOutputs=new Set();
 const run=async(entryPoints,outdir)=>{

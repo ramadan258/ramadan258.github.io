@@ -8,9 +8,9 @@ const publicDeferred=window.__WA3I_SESSION_CONFIG?.publicBraceletsDeferred===tru
 const labels={gold:'سوار ذهبي: إنجاز أمس أكثر من ٩٠٪',green:'سوار أخضر: إنجاز أمس أكثر من ٧٠٪ وحتى ٩٠٪',blue:'سوار أزرق: إنجاز أمس من ٥٠٪ وحتى ٧٠٪',red:'سوار أحمر: إنجاز أمس أقل من ٥٠٪',neutral:'لا توجد عادات مؤهلة أمس',private:'مؤشر الالتزام العام لم يُفعّل بعد'};
 let owner=null,tracker=null,starting=null,epoch=0,state=null,timer=null;
 let publicReader=null,publicStarting=null,publicTimer=null;
-let todayTracker=null,todayState=null;
+let todayTracker=null;
 function label(){return state?.phase==='before-start'?'يبدأ السوار في 17 أكتوبر بناءً على إنجاز اليوم السابق':state?.phase==='unconfirmed'?'ننتظر تأكيد حفظ البيانات قبل تحديث السوار':state?.phase==='loading'?'جارٍ حساب سوارك':state?.phase==='unavailable'?'تعذر تحديث سوارك':labels[state?.tier||'neutral'];}
-function clear(){epoch++;tracker?.close();tracker=null;todayTracker?.close();todayTracker=null;todayState=null;starting=null;owner=null;state=null;publicReader?.close();publicReader=null;publicStarting=null;clearInterval(publicTimer);publicTimer=null;clearInterval(timer);timer=null;document.querySelectorAll('[data-personal-bracelet],#braceletVisibilityNotice').forEach(el=>el.remove());paint();}
+function clear(){epoch++;tracker?.close();tracker=null;todayTracker?.close();todayTracker=null;starting=null;owner=null;state=null;publicReader?.close();publicReader=null;publicStarting=null;clearInterval(publicTimer);publicTimer=null;clearInterval(timer);timer=null;document.querySelectorAll('[data-personal-bracelet],#braceletVisibilityNotice').forEach(el=>el.remove());paint();}
 function view(memberId){
   const own=runtime.session===owner&&['guest','member'].includes(runtime.state)&&owner?.member.id===memberId;
   if(own&&(owner.kind==='guest'||!publicEnabled||publicDeferred)){
@@ -36,26 +36,8 @@ function visibilityNotice(){
   notice.textContent='لون سوار أمس ظاهر للجميع؛ عاداتك وتقاريرك تبقى خاصة.';
   if(anchor.matches('.member-canvas-hub'))anchor.after(notice);else {anchor.title=notice.textContent;return;}
 }
-function paintToday(){
-  const card=document.getElementById('personalProgress');if(!card)return;
-  card.hidden=!owner;card.dataset.tier=todayState?.current?.tier||'neutral';
-  const ready=todayState?.phase==='ready',value=todayState?.current;
-  const format=new Intl.NumberFormat('ar-SA',{maximumFractionDigits:1});
-  const description=ready?(value.required?`إنجاز عادات اليوم ${format.format(value.percentage)}٪، ${format.format(value.completed)} من ${format.format(value.required)}. فتح يومي.`:'لا توجد عادات مجدولة اليوم. فتح يومي.'):todayState?.phase==='unavailable'?'تعذر تحديث إنجاز اليوم. فتح يومي.':'جارٍ تحميل إنجاز اليوم. فتح يومي.';
-  card.querySelector('[data-progress-description]').textContent=description;
-  const meter=card.querySelector('.main-progress-meter');meter.setAttribute('title',description);meter.setAttribute('aria-label',description);
-  const progress=card.querySelector('[role="progressbar"]');progress.setAttribute('aria-valuenow',ready?value.percentage||0:0);progress.setAttribute('aria-valuetext',description);progress.querySelector('span').style.height=(ready?value.percentage||0:0)+'%';
-  card.dataset.phase=todayState?.phase||'loading';
-  const chart=card.querySelector('[data-mini-columns]');
-  if(!ready){chart.replaceChildren();return;}
-  const existing=new Map([...chart.children].map(el=>[el.dataset.date,el]));
-  const bars=todayState.groups.map(g=>{let bar=existing.get(g.start);if(!bar){bar=document.createElement('span');bar.className='mini-column';bar.dataset.date=g.start;bar.innerHTML='<i class="mini-done"></i><i class="mini-remaining"></i><small></small>';}
-    bar.style.setProperty('--mini-done',(g.done||0)/2+'%');bar.style.setProperty('--mini-remaining',(g.remaining||0)/2+'%');bar.classList.toggle('is-future',g.future);bar.classList.toggle('is-empty',!g.required);bar.querySelector('small').textContent=format.format(Number(g.start.slice(-2)));return bar;});
-  if(bars.length!==chart.children.length||bars.some((b,i)=>chart.children[i]!==b))chart.replaceChildren(...bars);
-  card.querySelector('.main-progress-chart').setAttribute('aria-label',todayState.period?`فتح حصادي: ${todayState.period.start} إلى ${todayState.period.end}؛ الأقدم يمينًا.`:'فتح حصادي؛ لم يُحدد تاريخ الإطلاق بعد.');
-}
 function paint(){
-  personalAvatar();visibilityNotice();paintToday();
+  personalAvatar();visibilityNotice();
   document.querySelectorAll('[data-bracelet-member-id]').forEach(image=>{
     const {tier:raw,text}=view(image.dataset.braceletMemberId),tier=raw==='private'?'neutral':raw;
     for(const name of ['gold','green','blue','red','neutral'])image.classList.toggle('habit-ring-'+name,tier===name);
@@ -94,16 +76,16 @@ async function start(){
       const store=await planner();if(generation!==epoch||runtime.session!==session)return;
       const isCurrent=()=>generation===epoch&&runtime.session===session&&['guest','member'].includes(runtime.state);
       if(document.getElementById('personalProgress')){
-        const {createMainProgressTracker}=await import('./main-progress-model.mjs');
+        const {mountMainProgress}=await import('./main-progress-ui.js');
         if(!isCurrent())return;
-        todayTracker=createMainProgressTracker({store,isCurrent,launchDate:window.__WA3I_SESSION_CONFIG?.officialLaunchDate,onChange:next=>{todayState=next;paintToday();}});void todayTracker.refresh();
+        todayTracker=mountMainProgress({store,isCurrent,launchDate:window.__WA3I_SESSION_CONFIG?.officialLaunchDate});void todayTracker.refresh();
       }
       if(session.kind==='guest'||!publicEnabled||publicDeferred){
         tracker=createBraceletTracker({store,isCurrent,onChange:next=>{state=next;paint();}});await tracker.refresh();
       }
       if(generation!==epoch)return;
       timer=setInterval(()=>{void tracker?.refresh(true);void todayTracker?.refresh(true);},60000);
-    }catch{if(generation===epoch){state={tier:'neutral',phase:'unavailable'};todayState={tier:'neutral',phase:'unavailable'};paint();}}
+    }catch{if(generation===epoch){state={tier:'neutral',phase:'unavailable'};paint();}}
   })();
   starting=pending;try{await pending;}finally{if(starting===pending)starting=null;}
 }

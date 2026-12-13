@@ -70,10 +70,16 @@ function renderAzkarCanvasChoices() {
   setAzkarCanvasHeader("الأذكار");
   list.innerHTML = `
     <button type="button" class="member-canvas-azkar-choice is-morning" data-azkar-canvas-choice="morning">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="16" cy="16" r="7"/><path d="M16 2v3m0 22v3M2 16h3m22 0h3M6 6l2 2m16 16 2 2M6 26l2-2M24 8l2-2"/>
+      </svg>
       <span class="member-canvas-azkar-choice__title">أذكار الصباح</span>
       <span class="member-canvas-azkar-choice__copy">ابدأ يومك بذكر الله</span>
     </button>
     <button type="button" class="member-canvas-azkar-choice is-evening" data-azkar-canvas-choice="evening">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="M27 21A12 12 0 0 1 11 5a12 12 0 1 0 16 16Z"/><path d="m22 3 1.4 4.6L28 9l-4.6 1.4L22 15l-1.4-4.6L16 9l4.6-1.4Z"/>
+      </svg>
       <span class="member-canvas-azkar-choice__title">أذكار المساء</span>
       <span class="member-canvas-azkar-choice__copy">اختم يومك بذكر الله</span>
     </button>

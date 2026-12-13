@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 180" fill="none">
+  <defs>
+    <radialGradient id="sky" cx="26%" cy="79%" r="80%">
+      <stop stop-color="#54dacf"/><stop offset=".31" stop-color="#147983"/>
+      <stop offset=".66" stop-color="#0b394c"/><stop offset="1" stop-color="#0a2134"/>
+    </radialGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#fff5c3" stop-opacity=".45"/><stop offset="1" stop-color="#ffdf89" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#1b6772"/><stop offset="1" stop-color="#092332"/>
+    </linearGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#081f31" stop-opacity="0" offset=".3"/><stop stop-color="#0b293b" offset=".87"/>
+    </linearGradient>
+    <linearGradient id="roof">
+      <stop stop-color="#072537"/><stop offset=".7" stop-color="#115064"/><stop offset="1" stop-color="#42b6b2"/>
+    </linearGradient>
+    <g id="tower">
+      <path d="M0 0V7M-2 16 0 7 2 16" stroke="#ffe0a2" stroke-width="1.2"/>
+      <circle cy="6" r="1.4" fill="#ffe2a0"/>
+      <path d="M-5 112V54l-3-4v-3h4V30l-2-2v-3h2v-7L0 9l4 9v7h2v3l-2 2v17h4v3l-3 4v58Z" fill="#072434"/>
+      <path d="M0 18v6m-2-5v5m4-5v5M-4 30h8m-8 12h8M-8 48h16" stroke="#fddc8d"/>
+      <path d="M4 35v11m1 8v55" stroke="#319a9b"/>
+    </g>
+    <path id="star" d="M0-5 1-1 4 0 1 1 0 5-1 1-4 0-1-1Z" fill="#ffebba"/>
+    <path id="window" d="M0 0v-8q0-3 2-4 2 1 2 4v8Z" fill="#ffd47a"/>
+    <g id="arcade">
+      <use href="#window"/><use href="#window" x="9"/><use href="#window" x="18"/><use href="#window" x="27"/>
+    </g>
+    <pattern id="stars" width="147" height="73" patternUnits="userSpaceOnUse">
+      <circle cx="19" cy="21" r="1" fill="#f3f5d9"/><circle cx="46" cy="16" r=".7" fill="#e1fff5"/>
+      <circle cx="114" cy="33" r=".8" fill="#fff"/><circle cx="127" cy="56" r="1" fill="#bcfff4"/>
+      <circle cx="85" cy="63" r=".9" fill="#fff"/><circle cx="71" cy="23" r=".75" fill="#89d6de"/>
+      <circle cx="24" cy="45" r=".6" fill="#80f2ef"/><circle cx="93" cy="9" r="1.1" fill="#b4f4e3"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h540v180H0z"/>
+  <path fill="url(#stars)" opacity=".72" d="M0 0h540v121H0z"/>
+  <circle cx="141" cy="42" r="54" fill="url(#halo)"/>
+  <path d="M150 24a21 21 0 1 0 11 28 18 18 0 0 1-11-28" fill="#ffeab0"/>
+  <use href="#star" x="165" y="33"/><use href="#star" x="217" y="57"/><use href="#star" x="67" y="33"/>
+  <path d="M0 91 35 81 60 99 118 115 189 89 205 92 241 74 308 120 381 108 495 67 540 73V160H0" fill="#16546a" opacity=".65"/>
+  <path d="m0 103 41-9 68 21 32-8 48 7 43-16 32 6 58-19 92 50 126-40v59H0" fill="#134153" opacity=".83"/>
+  <path d="M0 107q51 6 75 17t82-1q50-19 92-8t90 4q66-27 201-5v47H0" fill="#0b3043"/>
+  <path d="M0 144h540v36H0z" fill="url(#water)"/>
+  <g stroke="#77e3d3" opacity=".45">
+    <path d="M7 147h72m18 0h30m9 0h42m37 0h69m-150 4h15m-30 3h47m-40 4h17m-3 4h19m-32 4h16m-12 5h31m-88-13h26m-67 3h39m98-2h39m26 5h100m-267 6h19"/>
+  </g>
+  <path d="M0 138h13v-19h12v-8h8v-6h10v32h111v-12h14v-8h10v-4h13v12h17v6h6v-10h11v10h19v6h22l43 8H0Z" fill="#071f31"/>
+  <use href="#tower" transform="translate(22 57) scale(.8)"/>
+  <use href="#tower" transform="translate(119 59) scale(.78)"/>
+  <use href="#tower" transform="translate(45 18) scale(1.13)"/>
+  <use href="#tower" transform="translate(153 76) scale(.62)"/>
+  <path d="M63 101C57 80 81 79 87 59c6 19 29 20 25 42Z" fill="url(#roof)"/>
+  <path d="M87 61V48m-28 55h57" stroke="#ffe5a0" stroke-width="1.5"/>
+  <circle cx="87" cy="56" r="2" fill="#ffe5a0"/>
+  <path d="M60 142v-39h55v39m-77-1v-24q-2-9 13-16 15 7 13 16v24m45 0v-24q-2-9 13-16 15 7 13 16v24" fill="#082738"/>
+  <path d="M34 140v-22h106v22m-80-32h55" fill="#061e2c" stroke="#287481"/>
+  <g opacity=".84"><use href="#arcade" x="72" y="136"/><use href="#arcade" transform="translate(40 135) scale(.78)"/><use href="#arcade" transform="translate(111 135) scale(.76)"/></g>
+  <path d="M0 122q36 12 48 18h66q18-10 42-7t48 10H0M0 158l45 15 95 7H0m540-54-122 5-85 25-122 24h329" fill="#061b29"/>
+  <path d="M0 0h540v180H0z" fill="url(#fade)"/>
+  <path d="M218 144q92-14 145 6t177-28v58H168Z" fill="#097378" opacity=".16"/>
+  <path d="M242 164q83-7 132 3t166-22v35H197Z" fill="#071d2c" opacity=".55"/>
+  <use href="#star" x="278" y="48" opacity=".62"/><use href="#star" x="471" y="18" opacity=".45"/>
+</svg>

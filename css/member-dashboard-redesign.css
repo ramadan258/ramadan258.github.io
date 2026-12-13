@@ -316,7 +316,7 @@ body.member-standalone-view #appRoot.member-design-canvas > section.member-stand
 
 .member-canvas-window-card {
   width: min(1040px, calc(100% - 20px));
-  max-height: min(88vh, 920px);
+  max-height: min(88dvh, 920px);
 }
 
 .member-canvas-window-head,
@@ -329,7 +329,25 @@ body.member-standalone-view #appRoot.member-design-canvas > section.member-stand
 .member-canvas-window-body {
   padding: 18px;
   overflow: auto;
-  background: linear-gradient(180deg, rgba(8, 12, 21, 0.94), rgba(7, 11, 19, 0.98));
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#377471 transparent;
+  background: linear-gradient(150deg,#091c27,#04121c);
+}
+
+#memberCanvasWindow .member-canvas-window-head {
+  background:radial-gradient(ellipse at 85% 0%,#14524d66,transparent 70%),linear-gradient(145deg,#092834,#051722);
+  border-bottom:1px solid #65e6df22;
+}
+#memberCanvasWindow :is(button,a,input,select,textarea):focus-visible {
+  outline:2px solid #6be4da;
+  outline-offset:-2px;
+}
+#memberCanvasWindow .member-canvas-info-card {
+  border-radius:17px;
+  background:linear-gradient(145deg,#0d2833,#071822);
+  border-color:#65e6df22;
+  box-shadow:none;
 }
 
 .member-canvas-window-body > section,
@@ -1722,10 +1740,6 @@ footer.member-footer p {
 }
 
 @media (min-width: 721px) {
-  #appRoot.member-design-canvas > .member-design-canvas-shell {
-    padding-bottom: 132px;
-  }
-
   .member-mobile-dock {
     display: flex;
     width: min(860px, calc(100% - 40px));

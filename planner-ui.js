@@ -1,5 +1,5 @@
 import { planner } from './planner-store.js';
-import { dateKey,addDays,monday,weekday,weekdays,dayStats,versionAt } from './model.mjs';
+import { dateKey,addDays,monday,weekday,weekdays,dayStats,versionAt,activeHabits } from './model.mjs';
 import {plannerFeatures,resolvePlannerTab,nextPlannerTab} from './khutay-navigation.mjs';
 import {trackingStart} from './tracking-period.mjs';
 const $=selector=>document.querySelector(selector),$$=selector=>[...document.querySelectorAll(selector)];
@@ -46,9 +46,34 @@ function saveStatus() {
 function renderDaily() {
   const day=currentDay();$('#todayWeekday').textContent=weekdays[weekday(selectedDate)];$('#todayDate').textContent=fullDate(selectedDate);$('#dayPicker').value=selectedDate;$('#dayPicker').max=habitDate();
   $('#dayPicker').min=trackingStart;
-  $('#dailyPercent').textContent=percent(day.future?null:day.percentage);$('#dailyProgress').setAttribute('aria-valuenow',day.future?0:day.percentage||0);$('#dailyProgressFill').style.width=(day.future?0:day.percentage||0)+'%';
-  $('#dailyHabitCount').textContent=`${number(day.completed)} من ${number(day.required)}`;$('#dailyRemaining').textContent=`${number(day.unanswered)} دون إجابة`;
-  $('#dailyHabitList').innerHTML=day.habits.length?day.habits.map(h=>`<label class="habit-row${days[selectedDate]?.habitStatus[h.id]==='done'?' is-complete':''}"><input type="checkbox" data-habit="${h.id}" ${day.future?'disabled':''} ${days[selectedDate]?.habitStatus[h.id]==='done'?'checked':''}><span class="check-indicator">${icon('check')}</span><span class="row-name">${escape(h.name)}</span></label>`).join(''):'<p class="list-empty">أضف عادتك الأولى</p>';
+  $('#dayScore').hidden=!day.required;
+  if(!day.required){
+    const empty=document.createElement('p');empty.className='list-empty';
+    empty.textContent=catalog.habits.length?'لا توجد عادات مجدولة لهذا اليوم.':'أضف عادتك الأولى وحدّد أيام تكرارها.';
+    $('#dailyHabitList').replaceChildren(empty);return;
+  }
+  const score=day.future?0:day.percentage;
+  $('#dailyPercent').textContent=percent(day.future?null:score);
+  $('#dailyProgress').setAttribute('aria-valuenow',score);
+  $('#dailyProgress').style.setProperty('--score',score+'%');
+  $('#dailyHabitCount').textContent=`${number(day.completed)} من ${number(day.required)}`;
+  $('#dailyRemaining').textContent=day.future?'لم يحن الموعد بعد':day.completed===day.required?'أتممت كل عاداتك':day.unanswered?`${number(day.unanswered)} دون إجابة`:`${number(day.no)} غير منجزة`;
+  const list=$('#dailyHabitList');
+  const existing=new Map([...list.querySelectorAll('input[data-habit]')].map(input=>[input.dataset.habit,input.parentElement]));
+  const rows=day.habits.map(habit=>{
+    let row=existing.get(habit.id);
+    if(!row){
+      row=document.createElement('label');
+      row.className='habit-row';
+      row.innerHTML=`<input type="checkbox"><span class="check-indicator">${icon('check')}</span><span class="row-name"></span>`;
+    }
+    const input=row.querySelector('input'),done=days[selectedDate]?.habitStatus[habit.id]==='done';
+    input.dataset.habit=habit.id;input.checked=done;input.disabled=day.future;
+    row.classList.toggle('is-complete',done);
+    row.querySelector('.row-name').textContent=habit.name;
+    return row;
+  });
+  if(rows.length!==list.children.length||rows.some((row,i)=>row!==list.children[i]))list.replaceChildren(...rows);
 }
 function habitWeekCount(id) {
   return weekCounts.get(id)||{required:0,done:0};
@@ -63,14 +88,37 @@ function updateWeekCounts(){
     }
   }
 }
+function moveButtons(habit,name,index,total){
+  if(archivedHabits||total<2)return '';
+  return `<div class="habit-order">${[-1,1].map(direction=>{
+    const label=(direction===-1?'رفع ':'خفض ')+escape(name);
+    return `<button type="button" data-move="${direction}" data-id="${habit.id}" aria-label="${label}" title="${label}" ${index+direction<0||index+direction>=total?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>`;
+  }).join('')}</div>`;
+}
 function renderHabits() {
   updateWeekCounts();
-  const habits=catalog.habits.filter(h=>!h.deletedAt&&(!versionAt(h,habitDate())?.active)===archivedHabits);
-  $('#habitTotal').textContent=number(habits.length)+' عادات';$('#archivedHabits').textContent=archivedHabits?'العودة للعادات':'المؤرشفة';
-  $('#habitDirectory').innerHTML=habits.length?habits.map(h=>{
+  const habits=archivedHabits?catalog.habits.filter(h=>!h.deletedAt&&!versionAt(h,habitDate())?.active):activeHabits(catalog,habitDate());
+  const focused=document.activeElement?.closest('[data-move]')?.dataset;
+  $('#habitTotal').textContent=habits.length===1?'عادة واحدة':habits.length===2?'عادتان':number(habits.length)+(habits.length>10?' عادة':' عادات');
+  $('#archivedHabits').textContent=archivedHabits?'العودة للعادات':'المؤرشفة';
+  $('#habitDirectory').innerHTML=(habits.length>1&&!archivedHabits?'<p class="order-note">رتّب عاداتك بالسهمين لتظهر بالترتيب نفسه في يومك وتقريرك.</p>':'')+(habits.length?habits.map((h,index)=>{
     const v=versionAt(h,habitDate()),stats=habitWeekCount(h.id);
-    return `<div class="habit-directory-card"><button class="habit-directory-row" data-detail="${h.id}">${icon('habit')}<span class="habit-directory-info"><strong>${escape(v.name)}</strong><small>${v.days.map(d=>weekdays[d]).join(' · ')}</small></span><span class="habit-directory-count">${number(stats.done)} / ${number(stats.required)}</span>${icon('chevron')}</button>${actions('habit',h.id,!v.active)}</div>`;
-  }).join(''):'<p class="list-empty">لا توجد عادات</p>';
+    const schedule=weekdays.map((day,i)=>`<span class="${v.days.includes(i)?'scheduled':''}">${day.replace(/^ال/,'')}</span>`).join('');
+    return `<div class="habit-directory-card">
+      <button class="habit-directory-row" data-detail="${h.id}">
+        <span class="habit-line"><strong>${escape(v.name)}</strong><small>هذا الأسبوع: ${stats.required?number(stats.done)+' من '+number(stats.required):'—'}</small>${icon('chevron')}</span>
+        <span class="habit-schedule" aria-hidden="true">${schedule}</span>
+        <span class="schedule-label">${v.days.length===7?'كل يوم':v.days.map(d=>weekdays[d]).join('، ')}</span>
+      </button>
+      <div class="habit-tools">${moveButtons(h,v.name,index,habits.length)}${actions('habit',h.id,!v.active)}</div>
+    </div>`;
+  }).join(''):'<p class="list-empty">لا توجد عادات</p>');
+  if(focused){
+    const buttons=$$('#habitDirectory [data-move]:enabled').filter(b=>b.dataset.id===focused.id);
+    const target=buttons.find(b=>b.dataset.move===focused.move)||buttons[0];
+    target?.focus({preventScroll:true});
+    target?.closest('.habit-directory-card').scrollIntoView({block:'nearest'});
+  }
   if(detail)renderHabitDetail();
 }
 function renderHabitDetail() {
@@ -118,7 +166,7 @@ function render(){({catalog,days}=store.snapshot());if(tab==='day')renderDaily()
 function selectTab(name,focus=false) {
   name=resolvePlannerTab(name);
   tab=name;closeEditor();detail=null;toggleDetail();
-  $$('[data-tab]').forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle('is-active',active);button.setAttribute('aria-selected',active);button.tabIndex=active?0:-1;$('#panel-'+button.dataset.tab).hidden=!active;if(active&&focus)button.focus();});
+  $$('.tab[data-tab]').forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle('is-active',active);button.setAttribute('aria-selected',active);button.tabIndex=active?0:-1;$('#panel-'+button.dataset.tab).hidden=!active;if(active&&focus)button.focus();});
   $('#windowContent').scrollTop=0;
   if(name==='habits')void store.ensureRange(monday(today)<trackingStart?trackingStart:monday(today),today).then(()=>{if(tab==='habits')render();}).catch(()=>{});
   render();if(name==='harvest')void ensureHarvest().then(value=>{if(tab==='harvest')value.activate();})
@@ -163,6 +211,7 @@ document.addEventListener('click',event=>{
   if(button.dataset.tab)selectTab(button.dataset.tab);
   if(button.dataset.add)openEditor(button.dataset.add,'',button.dataset.formMount);
   if(button.dataset.edit)openEditor(button.dataset.edit,button.dataset.id);
+  if(button.dataset.move)run({type:'habitMove',id:button.dataset.id,direction:Number(button.dataset.move)});
   if(button.hasAttribute('data-cancel-add'))closeEditor();
   if(button.dataset.detail){detail=button.dataset.detail;renderHabitDetail();}
   if(button.id==='detailBack'){detail=null;toggleDetail();}
@@ -184,7 +233,7 @@ $('.tabs').addEventListener('keydown',event=>{
   if(next!==null){event.preventDefault();selectTab(next,true);}
 });
 $('#khutayWindow').addEventListener('cancel',event=>{if(event.target!==event.currentTarget)return;event.preventDefault();if(editor)closeEditor();else void leave();});
-async function leave(){if(await window.WA3I_SESSION.safeLeave())location.href='./index.html?release=20261130-79c57508ccad';}
+async function leave(){if(await window.WA3I_SESSION.safeLeave())location.href='./index.html?release=20261130-2e7f3100a6b1';}
 $('#closePreview').onclick=leave;$('#launchPreview').onclick=()=>$('#khutayWindow').showModal();
 window.addEventListener('wa3i-session-cleared',()=>{document.body.replaceChildren();});
 async function resolveConflict() {

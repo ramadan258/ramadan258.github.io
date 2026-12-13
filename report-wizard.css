@@ -8,6 +8,60 @@
 .report-question-card h2 { font-size: 21px; margin-bottom: 20px; overflow-wrap: anywhere; }
 .report-question-card .answer-options { width: 100%; }
 .report-question-card .answer-options button { flex: 1; min-height: 48px; font-size: 13px; }
+.report-question-card .answer-options button[aria-pressed=true][data-answer=done] { background:#12463a; color:#89f4c2; border-color:#369b79; }
+.report-question-card .answer-options button[aria-pressed=true][data-answer=no] { background:#411f2a; color:#ffb8bc; border-color:#bf656b; }
+.report-question-card .section-heading { color:#75e1d6; font-weight:700; }
+.report-progress progress::-webkit-progress-value { background:linear-gradient(90deg,#2caa9f,#72ebce); }
+.report-question-card .add-field :is(input,textarea) { font-size:16px; }
+.report-window #reportText { line-height:1.9; }
+.report-window #reportQuestion:focus { outline:none; }
+#reportWindow .window-content { gap:18px; }
+#reportWindow .report-date { color:var(--mist); font:700 13px/1.6 var(--ui); }
+#reportWindow .report-progress-label { color:var(--mist); font-weight:700; font-size:13px; }
+#stepPercent { color:var(--aqua); }
+#reportWindow .report-progress progress { height:7px; background:#1b3d4c; }
+#reportStep {
+  position:relative; isolation:isolate; border-color:#265962;
+  background:var(--glass); overflow:hidden; padding:22px;
+}
+#reportStep::before {
+  content:""; position:absolute; z-index:-1; inset:0 0 auto; height:130px;
+  background:linear-gradient(to bottom,#0f354870,#0a213000); pointer-events:none;
+}
+#reportStep .section-heading { color:var(--aqua); font-size:14px; margin-bottom:22px; }
+#reportStep .section-count { font-size:12px; color:var(--sun); }
+#reportQuestion { font-size:clamp(22px,5vw,26px); line-height:1.75; margin-bottom:24px; }
+#reportStep .answer-options { gap:9px; display:grid; grid-template-columns:1fr 1fr; }
+#reportStep .answer-options button { font:700 16px/1.6 var(--ui); border:1px solid var(--edge); border-radius:14px; min-height:56px; }
+#reportStep [data-answer="done"] { color:#91e7c4; }
+#reportStep [data-answer="no"] { color:#ffb6b9; }
+#reportStep [data-answer="unanswered"] { grid-column:1/-1; font-size:13px; min-height:44px; }
+#reportStep [data-answer][aria-pressed=true] { border-color:currentColor; }
+#reportStep .add-field :is(input,textarea),#reportText { border-radius:15px; padding:15px; min-height:60px; line-height:1.9; }
+#reportStep .add-field textarea { min-height:142px; width:100%; }
+#reportStep #reportText { min-height:36dvh; width:100%; font:600 15px/2.1 var(--ui); color:var(--paper); background:#061723; }
+#reportWindow .report-navigation { direction:rtl; gap:9px; grid-template-columns:1fr 1.65fr; }
+#reportWindow .report-navigation button { border-radius:14px; min-height:50px; }
+#nextQuestion::after { content:"←"; margin-inline-start:10px; }
+#previousQuestion::before { content:"→"; margin-inline-end:10px; }
+#reportWindow .report-buttons { gap:8px; grid-template-columns:1fr 1fr; }
+#reportWindow:not([data-step="review"]) #saveReport { border:1px solid var(--edge); background:none; color:var(--aqua); }
+#reportWindow[data-step="review"] .report-navigation { grid-template-columns:1fr; }
+#reportWindow[data-step="review"] #saveReport { grid-column:1/-1; }
+#reportWindow .window-footer { min-height:44px; }
+@media(max-width:700px) {
+  #reportWindow {
+    width:100%; max-width:none; margin:0; border:0; border-radius:0; top:var(--visible-top,0px);
+    height:var(--visible-height,100dvh); max-height:var(--visible-height,100dvh);
+  }
+  #reportWindow .window-content { gap:15px; padding:16px; }
+  #reportStep { padding:18px; }
+  #reportWindow .window-header { min-height:60px; padding:8px 48px; }
+}
+@media(max-height:520px) {
+  .report-window .window-content { gap:8px; padding-block:8px; }
+  .report-question-card .add-field textarea { min-height:92px; }
+}
 .report-question-card .add-field { display: block; }
 .report-question-card .add-field textarea { min-height: 150px; }
 .report-navigation { display: grid; grid-template-columns: 1fr 1fr; direction: ltr; gap: 12px; }

@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="planner.css?v=353e61758dbf"><link rel="stylesheet" href="session.css?v=d1ddf958c999"><link rel="stylesheet" href="extension.css?v=f3001815b949"><link rel="stylesheet" href="harvest.css?v=cd709d0ec400"><link rel="stylesheet" href="mobile-shell.css?v=84473fbba950">
-  <script src="performance.js?v=b40a86ef6bca"></script><script src="session-config.js?v=cc3b2d800281"></script><script src="session-runtime.js?v=33b8a12d2a45"></script><script type="module" src="client/planner-ui-5OGY2H3E.js?v=290a28c5d67f"></script>
-<link rel="stylesheet" href="bracelet.css?v=cb4403670d6d"><script type="module" src="client/bracelet-ui-HN3KHLMP.js?v=2d90870c3ba5"></script></head>
+  <link rel="stylesheet" href="client/steps.css?v=31f3a2682c6f">
+  <script src="performance.js?v=b40a86ef6bca"></script><script src="session-config.js?v=cc3b2d800281"></script><script src="session-runtime.js?v=21dd01a6142f"></script><script type="module" src="client/planner-ui-S65BBUZ5.js?v=da15bb1f8af9"></script>
+<script type="module" src="client/bracelet-ui-YOBPV7VE.js?v=49f145ce09c8"></script></head>
 <body class="session-pending" data-session-private-page>
   <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -26,7 +26,7 @@
     <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.3.9-4.5 4.4 1.1 6.2L12 17.3l-5.7 2.9 1.1-6.2L2.9 9.6l6.3-.9Z"/></symbol>
   </svg>
 
-  <main class="preview-home"><a href="./index.html?release=20261130-79c57508ccad">الواجهة الرئيسية</a>
+  <main class="preview-home"><a href="./index.html?release=20261130-2e7f3100a6b1">الواجهة الرئيسية</a>
     <p class="site-name">الموحدون</p>
     <button type="button" class="launch-button" id="launchPreview">
       <svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg>
@@ -70,10 +70,14 @@
 
         <div class="day-layout">
           <section class="section-block habit-section" aria-labelledby="dailyHabitsTitle">
-            <div class="section-heading"><h3 id="dailyHabitsTitle">عادات اليوم</h3><button class="add-button" type="button" data-add="habit" data-form-mount="#dailyHabitForm">عادة <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></button><span class="progress-number" id="dailyPercent" aria-live="polite"></span></div>
+            <div class="day-score" id="dayScore" hidden>
+              <div><span class="eyebrow">إنجاز اليوم</span><strong id="dailyHabitCount"></strong><small id="dailyRemaining"></small></div>
+              <div id="dailyProgress" role="progressbar" aria-label="إنجاز عادات اليوم" aria-valuemin="0" aria-valuemax="100">
+                <span id="dailyPercent" aria-live="polite"></span>
+              </div>
+            </div>
+            <div class="section-heading"><h3 id="dailyHabitsTitle">عادات اليوم</h3><button class="add-button" type="button" data-add="habit" data-form-mount="#dailyHabitForm">إضافة عادة <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></button></div>
             <div id="dailyHabitForm" class="form-mount"></div>
-            <div class="daily-progress" id="dailyProgress" role="progressbar" aria-label="إنجاز عادات اليوم" aria-valuemin="0" aria-valuemax="100"><span id="dailyProgressFill"></span></div>
-            <div class="progress-caption"><span id="dailyHabitCount"></span><span id="dailyRemaining"></span></div>
             <div class="habit-list" id="dailyHabitList"></div>
           </section>
 
@@ -82,8 +86,8 @@
 
       <section class="tab-panel" id="panel-habits" role="tabpanel" aria-labelledby="tab-habits" tabindex="0" hidden>
         <div id="habitOverview">
-          <div class="page-heading"><div><span class="eyebrow" id="habitTotal"></span><h2>عاداتي</h2></div><button class="add-button" type="button" data-add="habit" data-form-mount="#habitForm">عادة <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></button></div>
-          <button class="list-toggle" id="archivedHabits">المؤرشفة</button><div id="habitForm" class="form-mount"></div>
+          <div class="page-heading"><div><span class="eyebrow" id="habitTotal"></span><h2>عاداتي</h2></div><button class="list-toggle" id="archivedHabits">المؤرشفة</button><button class="add-button" type="button" data-add="habit" data-form-mount="#habitForm">إضافة عادة <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></button></div>
+          <div id="habitForm" class="form-mount"></div>
           <div class="habit-directory" id="habitDirectory"></div>
         </div>
         <div id="habitDetail" hidden>
@@ -117,7 +121,7 @@
           <span id="weekPeriod"></span>
         </div>
         <span id="harvestPath" class="harvest-path"></span>
-        <div id="harvestLoadState" class="section-block harvest-loading" role="status"><span id="harvestLoadStateText">جارٍ تحميل الفترة…</span><button type="button" class="list-toggle" id="harvestRetry" hidden>إعادة المحاولة</button></div>
+        <div id="harvestLoadState" class="section-block harvest-loading" role="status"><span id="harvestLoadStateText">جارٍ تحميل الفترة…</span><button type="button" class="list-toggle" id="harvestRetry" hidden>إعادة المحاولة</button><button type="button" class="save-button" id="harvestAddHabit" data-tab="habits" hidden>فتح عاداتي</button></div>
         <div id="harvestContent" hidden>
         <section class="chart-section" aria-labelledby="chartTitle">
           <div class="chart-heading"><h3 id="chartTitle">الالتزام بالعادات</h3></div>

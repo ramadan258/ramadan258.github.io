@@ -647,56 +647,6 @@ async function getFreshFirebaseIdToken(){
     const user=window.FB?.auth?.currentUser;if(!user?.getIdToken)throw Error('AUTH_REQUIRED');return user.getIdToken(true);
   }
 
-function firestoreRestDocUrl(collectionName, docId) {
-  const projectId = String(
-    window.FB?.projectId ||
-    window.FB?.auth?.app?.options?.projectId ||
-    window.FB?.db?.app?.options?.projectId ||
-    ""
-  ).trim();
-  if (!projectId) throw new Error("FB_PROJECT_ID_MISSING");
-
-  const safeCollection = encodeURIComponent(String(collectionName || "").trim());
-  const safeDocId = encodeURIComponent(String(docId || "").trim());
-  return `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${safeCollection}/${safeDocId}`;
-}
-
-async function firestoreRestRequest(url, init = {}) {
-  const token = await getFreshFirebaseIdToken();
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    ...(init.body ? { "Content-Type": "application/json" } : {}),
-    ...(init.headers || {}),
-  };
-
-  const response = await fetch(url, { ...init, headers });
-  if (response.ok) {
-    if (response.status === 204) return null;
-    try {
-      return await response.json();
-    } catch {
-      return null;
-    }
-  }
-
-  if (response.status === 404 && String(init.method || "GET").toUpperCase() === "DELETE") {
-    return null;
-  }
-
-  let errCode = `HTTP_${response.status}`;
-  let errMessage = response.statusText || errCode;
-
-  try {
-    const payload = await response.json();
-    errCode = String(payload?.error?.status || errCode);
-    errMessage = String(payload?.error?.message || errMessage);
-  } catch {}
-
-  const err = new Error(errMessage);
-  err.code = errCode;
-  throw err;
-}
-
 async function updateMemberStatusViaRest() { throw Error('MANUAL_STATUS_DISABLED'); }
 
 async function updateMemberStatusViaSdk() { throw Error('MANUAL_STATUS_DISABLED'); }
@@ -767,10 +717,6 @@ const CANVAS_WINDOW_STATE = {
   originalParent: null,
   originalNextSibling: null,
   originalHidden: false,
-};
-
-const CANVAS_INLINE_STATE = {
-  membersMounted: false,
 };
 
 function fbAvailable() {
@@ -903,252 +849,6 @@ function setActiveAdminPanel(panelKey) {
   setMemberManageAdminVisibility();
   if (typeof setQaAdminVisibility === "function") setQaAdminVisibility();
   if (typeof setLibraryAdminVisibility === "function") setLibraryAdminVisibility();
-}
-
-function syncBodyModalLock() {
-  const hasOpenModal = Boolean(document.querySelector(".tafsir-modal-overlay.open, .member-canvas-window.open"));
-  document.body.style.overflow = hasOpenModal ? "hidden" : "";
-}
-
-function openMemberCanvasWindow(targetSelector, titleText = "", subText = "", windowStyle = "") {
-  const modal = qs("#memberCanvasWindow");
-  const mount = qs("#memberCanvasWindowMount");
-  const title = qs("#memberCanvasWindowTitle");
-  const sub = qs("#memberCanvasWindowSub");
-  const target = qs(targetSelector);
-
-  if (!modal || !mount || !target) return;
-
-  closeMemberCanvasWindow();
-  const normalizedWindowStyle = String(windowStyle || "").trim();
-  if (normalizedWindowStyle) {
-    modal.dataset.windowStyle = normalizedWindowStyle;
-  } else {
-    delete modal.dataset.windowStyle;
-  }
-
-  CANVAS_WINDOW_STATE.activeNode = target;
-  CANVAS_WINDOW_STATE.originalParent = target.parentNode;
-  CANVAS_WINDOW_STATE.originalNextSibling = target.nextSibling;
-  CANVAS_WINDOW_STATE.originalHidden = target.hidden;
-
-  target.hidden = false;
-  target.classList.add("member-canvas-window-mounted");
-  mount.appendChild(target);
-
-  if (title) title.textContent = String(titleText || "").trim() || "نافذة";
-  if (sub) sub.textContent = String(subText || "").trim() || "—";
-
-  modal.classList.add("open");
-  modal.setAttribute("aria-hidden", "false");
-  if (targetSelector === "#memberCanvasQa" && typeof openQaCanvasCategories === "function") {
-    openQaCanvasCategories();
-  }
-  if (targetSelector === "#memberCanvasAzkar" && typeof openAzkarCanvasChoices === "function") {
-    openAzkarCanvasChoices();
-  }
-  syncBodyModalLock();
-}
-
-function closeMemberCanvasWindow() {
-  const modal = qs("#memberCanvasWindow");
-  const mount = qs("#memberCanvasWindowMount");
-
-  if (CANVAS_WINDOW_STATE.activeNode && CANVAS_WINDOW_STATE.originalParent) {
-    const node = CANVAS_WINDOW_STATE.activeNode;
-    const parent = CANVAS_WINDOW_STATE.originalParent;
-    const nextSibling = CANVAS_WINDOW_STATE.originalNextSibling;
-
-    node.classList.remove("member-canvas-window-mounted");
-    node.hidden = Boolean(CANVAS_WINDOW_STATE.originalHidden);
-
-    if (nextSibling && nextSibling.parentNode === parent) {
-      parent.insertBefore(node, nextSibling);
-    } else {
-      parent.appendChild(node);
-    }
-  }
-
-  CANVAS_WINDOW_STATE.activeNode = null;
-  CANVAS_WINDOW_STATE.originalParent = null;
-  CANVAS_WINDOW_STATE.originalNextSibling = null;
-  CANVAS_WINDOW_STATE.originalHidden = false;
-
-  if (mount) mount.innerHTML = "";
-  if (modal) {
-    modal.classList.remove("open");
-    modal.setAttribute("aria-hidden", "true");
-    delete modal.dataset.windowStyle;
-  }
-  const back = qs("#memberCanvasWindowBack");
-  if (back) {
-    back.hidden = true;
-    back.textContent = "→";
-    back.setAttribute("aria-label", "العودة");
-    back.removeAttribute("title");
-  }
-
-  syncBodyModalLock();
-}
-
-function mountMemberCanvasMembersSection() {
-  if (CANVAS_INLINE_STATE.membersMounted) return;
-  if (typeof getStandaloneView === "function" && getStandaloneView()) return;
-
-  const slot = qs("#memberCanvasMembersSlot");
-  const membersSection = qs("#members");
-  if (!slot || !membersSection) return;
-
-  slot.appendChild(membersSection);
-  CANVAS_INLINE_STATE.membersMounted = true;
-}
-
-function getStandaloneView() {
-    const url=new URL(location.href),view=(url.searchParams.get('view')||'').toLowerCase();
-    if(['feelings','rescue','forms'].includes(view)||['#feelings','#rescue','#memberCanvasForms'].includes(url.hash)){
-      url.searchParams.delete('view');url.hash='';history.replaceState(null,'',url);return '';
-    }
-    return view;
-  }
-
-function getStandalonePageUrl(viewKey) {
-  const url = new URL(window.location.href);
-  url.pathname = /index\.html$/i.test(url.pathname) ? url.pathname : `${url.pathname.replace(/\/?$/, "/")}index.html`;
-  url.search = "";
-  url.hash = "";
-  url.searchParams.set("view", String(viewKey || "").trim().toLowerCase());
-  if (typeof previewModeEnabled === "function" && previewModeEnabled()) {
-    url.searchParams.set("preview", "1");
-  }
-  return `${url.pathname}${url.search}`;
-}
-
-function getHomePageUrl() {
-  const url = new URL(window.location.href);
-  url.pathname = /index\.html$/i.test(url.pathname) ? url.pathname : `${url.pathname.replace(/\/?$/, "/")}index.html`;
-  url.search = "";
-  url.hash = "";
-  url.searchParams.set("resume", "1");
-  if (typeof previewModeEnabled === "function" && previewModeEnabled()) {
-    url.searchParams.set("preview", "1");
-  }
-  return `${url.pathname}${url.search}`;
-}
-
-function openStandalonePage(viewKey) {
-  const nextUrl = getStandalonePageUrl(viewKey);
-  window.location.assign(nextUrl);
-}
-
-function mountStandalonePageTopbar() {
-  const topbar = qs("#standalonePageTopbar");
-  const homeBtn = qs("#standaloneBackHomeBtn");
-  if (homeBtn) {
-    homeBtn.setAttribute("href", getHomePageUrl());
-  }
-  if (getStandaloneView()) {
-    topbar?.removeAttribute("hidden");
-  }
-}
-
-function mountAhdStandaloneExtras() {
-  const countdownSlot = qs("#ahdStandaloneCountdownSlot");
-  const countdownSection = qs("#countdown");
-
-  if (getStandaloneView() !== "ahd") return;
-
-  countdownSlot?.removeAttribute("hidden");
-
-  if (countdownSlot && countdownSection) {
-    countdownSlot.appendChild(countdownSection);
-    countdownSection.classList.add("ahd-embedded-countdown");
-  }
-}
-
-function applyStandaloneViewMode() {
-  const view = getStandaloneView();
-  if (!view) return;
-
-  document.body.classList.add("member-standalone-view");
-
-  mountStandalonePageTopbar();
-
-  const standaloneTargets = {
-    ahd: "#ahd",
-    feelings: "#feelings",
-    quran: "#qa",
-    qa: "#qa",
-    rescue: "#rescue",
-  };
-  const target = qs(standaloneTargets[view] || "");
-  if (target) {
-    target.classList.add("member-standalone-active");
-  }
-
-  if (view === "ahd") {
-    mountAhdStandaloneExtras();
-  }
-}
-
-function wireMemberCanvasWindows() {
-  if (CANVAS_WINDOW_STATE.wired) return;
-  CANVAS_WINDOW_STATE.wired = true;
-
-  qsa("[data-canvas-window]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      openMemberCanvasWindow(
-        btn.getAttribute("data-canvas-window") || "",
-        btn.getAttribute("data-window-title") || "",
-        btn.getAttribute("data-window-sub") || "",
-        btn.getAttribute("data-window-style") || ""
-      );
-    });
-  });
-
-  const canvasBack = qs("#memberCanvasWindowBack");
-  if (canvasBack) {
-    canvasBack.addEventListener("click", () => {
-      if (canvasBack.hidden) return;
-      if (typeof qaCanvasIsOpen === "function" && qaCanvasIsOpen() && typeof goBackInQaCanvas === "function") {
-        goBackInQaCanvas();
-      } else if (typeof azkarCanvasIsOpen === "function" && azkarCanvasIsOpen() && typeof goBackInAzkarCanvas === "function") {
-        goBackInAzkarCanvas();
-      }
-    });
-  }
-
-  qsa("[data-canvas-scroll]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = qs(btn.getAttribute("data-canvas-scroll") || "");
-      if (!target) return;
-      try {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-      } catch {
-        target.scrollIntoView();
-      }
-    });
-  });
-
-  qsa("[data-canvas-page]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const viewKey = String(btn.getAttribute("data-canvas-page") || "").trim();
-      if (!viewKey) return;
-      openStandalonePage(viewKey);
-    });
-  });
-
-  qs("#closeMemberCanvasWindow")?.addEventListener("click", closeMemberCanvasWindow);
-  qs("#closeMemberCanvasWindow2")?.addEventListener("click", closeMemberCanvasWindow);
-
-  qs("#memberCanvasWindow")?.addEventListener("click", (e) => {
-    if (e.target === e.currentTarget) closeMemberCanvasWindow();
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && qs("#memberCanvasWindow")?.classList.contains("open")) {
-      closeMemberCanvasWindow();
-    }
-  });
 }
 
 function getAdminPanelConfig(panelKey) {
@@ -1948,7 +1648,7 @@ function previousISODate(isoDate) {
 
         if (diff <= 0) {
           const el = document.querySelector(".countdown");
-          if (el) el.innerHTML = "<p style='color:#7cf2a4;font-size:22px'>تم عهد الثبات بحمد الله</p>";
+          if (el) el.innerHTML = "<p>تم عهد الثبات بحمد الله</p>";
           return;
         }
 
@@ -2059,7 +1759,7 @@ function previousISODate(isoDate) {
 
     function getAzkarReaderUrl(cfg) {
       const key = String(cfg?.key || "morning").trim().toLowerCase() === "evening" ? "evening" : "morning";
-      const url = new URL("azkar.html?release=20261130-79c57508ccad", window.location.href);
+      const url = new URL("azkar.html?release=20261130-2e7f3100a6b1", window.location.href);
       url.searchParams.set("type", key);
       url.searchParams.set("fresh", "20260411p");
       if (previewModeEnabled()) {
@@ -2120,112 +1820,12 @@ function previousISODate(isoDate) {
         .replaceAll("'", "&#039;");
     }
 
-    // ---------------------------
-    // Daily init
-    // ---------------------------
-    function initDailyFlow() {
-      const today = new Date();
-      const todayISO = toLocalISODate(today);
-
-      const weekdayEl = qs("#todayWeekday");
-      const dateEl = qs("#todayDate");
-      const weekdayText = today.toLocaleDateString("ar", { weekday: "long" });
-      const dateText = today.toLocaleDateString("ar", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-      if (weekdayEl) weekdayEl.textContent = weekdayText;
-      if (dateEl) dateEl.textContent = dateText;
-
-      let state = getDailyState(todayISO);
-      if (!state) state = defaultDailyState();
-      state = normalizeDailyState(state);
-
-      WA3I_CTX.todayISO = todayISO;
-      WA3I_CTX.state = state;
-
-      wireRiskCheckUI();
-      wireDailyVisibilityPause();
-      if (typeof renderQaTaskMeta === "function") renderQaTaskMeta();
-
-      TASK_KEYS.forEach((k) => {
-        if (typeof state.tasks?.[k] !== "boolean") state.tasks[k] = false;
-        setCheckbox(k, state.tasks[k]);
-      });
-
-      // Prefer the current member's local streak so daily completion never appears to "reset"
-      // when Firestore sync is delayed or unavailable.
-      const sharedStreak = getStreakForUserId(currentUserId());
-      const localStreak = getStreak();
-      const initialStreak = Math.max(localStreak, sharedStreak);
-      setStreak(initialStreak);
-      setBreathUI(state);
-      updateProgressUI(state);
-      renderRiskCheckUI(state);
-
-      qsa('input[type="checkbox"][data-task]').forEach((el) => {
-        el.onchange = () => {
-          const key = el.getAttribute("data-task");
-          state.tasks[key] = el.checked;
-
-          setBreathUI(state);
-          updateProgressUI(state);
-          renderRiskCheckUI(state);
-          maybeUpdateStreakOnFullCompletion(todayISO, state);
-          setDailyState(todayISO, state);
-        };
-      });
-
-      const breathStart = qs("#breathStart");
-      if (breathStart) breathStart.onclick = () => startBreathTimer(todayISO, state);
-
-      const breathReset = qs("#breathReset");
-      if (breathReset) breathReset.onclick = () => resetBreathTimer(todayISO, state);
-
-      const resetToday = qs("#resetToday");
-      if (resetToday) resetToday.onclick = () => {
-        stopBreathTimer(state);
-        state = defaultDailyState();
-        state = normalizeDailyState(state);
-        WA3I_CTX.state = state;
-
-        TASK_KEYS.forEach((k) => setCheckbox(k, false));
-        setBreathUI(state);
-        updateProgressUI(state);
-        renderRiskCheckUI(state);
-        setDailyState(todayISO, state);
-      };
-    }
-
     function previewModeEnabled() {
       try {
         return new URL(window.location.href).searchParams.get("preview") === "1";
       } catch {
         return false;
       }
-    }
-
-    function seedPreviewDailyState() {
-      const today = new Date();
-      const todayISO = toLocalISODate(today);
-      const previewState = defaultDailyState();
-
-      previewState.tasks.habit_fard_mosque = true;
-      previewState.tasks.habit_adhkar = true;
-      previewState.tasks.habit_obligations = true;
-      previewState.tasks.habit_learn = true;
-      previewState.tasks.habit_book = true;
-      previewState.riskCheck = {
-        mood: "calm",
-        isolation: "connected",
-        urge: "light",
-        level: "low",
-        score: 1,
-        answeredAt: new Date().toISOString(),
-      };
-
-      setDailyState(todayISO, previewState);
     }
 
 document.addEventListener('DOMContentLoaded', async () => {

@@ -43,6 +43,28 @@ export function habitsFor(catalog,date) {
   for(const habit of catalog.habits){const version=versionAt(habit,date);if(version?.active&&version.days.includes(day))result.push({id:habit.id,...version});}
   return result;
 }
+// A schedule counts only if it reached a matching weekday before the next edit.
+export function firstScheduledDate(catalog) {
+  let first=null;
+  for(const habit of catalog.habits){
+    const versions=[...habit.versions].sort((a,b)=>a.effective.localeCompare(b.effective));
+    for(const [index,v] of versions.entries()){
+      if(!v.active||!v.days.length)continue;
+      const start=[trackingStart,catalog.started,v.effective].sort().at(-1);
+      if(first&&start>=first)break;
+      const dow=weekday(start);
+      const candidate=addDays(start,Math.min(...v.days.map(d=>(d-dow+7)%7)));
+      const next=versions[index+1];
+      if(next&&candidate>=next.effective)continue;
+      if(!first||candidate<first)first=candidate;
+      break;
+    }
+  }
+  return first;
+}
+export function activeHabits(catalog,date){
+  return catalog.habits.filter(h=>!h.deletedAt&&versionAt(h,date)?.active);
+}
 export function dayStats(catalog,days,date,today=dateKey()) {
   const habits=habitsFor(catalog,date),day=days[date]||emptyDay(date);
   const completed=habits.filter(h=>day.habitStatus[h.id]==='done').length,no=habits.filter(h=>day.habitStatus[h.id]==='no').length;
@@ -71,6 +93,14 @@ export function applyCommand(catalog,days,cmd,today=dateKey()) {
     requireValue(!habit.deletedAt,'DELETED_HABIT');
     habit.versions=habit.versions.filter(v=>v.effective!==effective);
     habit.versions.push({effective,name:cmd.name.trim(),days:[...new Set(cmd.days)].sort(),active:true});
+  } else if(cmd.type==='habitMove') {
+    const visible=activeHabits(c,effective),index=visible.findIndex(h=>h.id===cmd.id);
+    requireValue(index>=0&&[-1,1].includes(cmd.direction),'INVALID_MOVE');
+    const neighbor=visible[index+cmd.direction];
+    if(neighbor){
+      const a=c.habits.indexOf(visible[index]),b=c.habits.indexOf(neighbor);
+      [c.habits[a],c.habits[b]]=[c.habits[b],c.habits[a]];
+    }
   } else if(['habitArchive','habitDelete','habitRestore'].includes(cmd.type)) {
     const habit=c.habits.find(h=>h.id===cmd.id);requireValue(habit&&!habit.deletedAt,'UNKNOWN_HABIT');
     const version=versionAt(habit,effective);habit.versions=habit.versions.filter(v=>v.effective!==effective);

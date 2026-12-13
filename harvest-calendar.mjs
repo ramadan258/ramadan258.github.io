@@ -1,6 +1,17 @@
 import {addDays,validDate,dateKey} from './model.mjs';
-import {dayCount} from './harvest-model.mjs';
+import {dayCount,quickPeriod} from './harvest-model.mjs';
 export const fixedLengths=[7,14,30,60,90];
+export function personalPeriod(length,first,today=dateKey()){
+  if(!fixedLengths.includes(length))throw Error('INVALID_LENGTH');
+  if(!first||first>today)return null;
+  const {start}=quickPeriod(length,today);
+  return {start:first>start?first:start,end:today};
+}
+export function historicalPeriod(length,launch,first,date,today=dateKey()){
+  if(!first||!validDate(date)||date<first||date>today)throw Error('INVALID_DATE');
+  const {start,end}=fixedPeriod(length,launch,date);
+  return {start:first>start?first:start,end:end>today?today:end};
+}
 const shortArabic=new Intl.DateTimeFormat('ar-SA',{calendar:'gregory',day:'numeric',month:'long',timeZone:'UTC'});
 const fullArabic=new Intl.DateTimeFormat('ar-SA',{calendar:'gregory',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 export function formatPeriodArabic(start,end){

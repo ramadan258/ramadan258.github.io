@@ -1,0 +1,25 @@
+:root {
+  color-scheme:dark;
+  --night:#050f1b;
+  --deep:#081927;
+  --surface:#0c2433;
+  --edge:#21414e;
+  --mist:#a5c1ca;
+  --paper:#f0fbfc;
+  --aqua:#65edd7;
+  --sun:#ffd487;
+  --success:#50deb0;
+  --rose:#ff8c90;
+  --curve:22px;
+  --focus-ring:2px solid var(--aqua);
+  --sky:radial-gradient(ellipse at 70% 0%,#12485670,transparent 54%),linear-gradient(165deg,#081b28,var(--night) 60%);
+  --glass:radial-gradient(ellipse at top right,#11696338,transparent 65%),linear-gradient(125deg,#0b2031,#0a1d2b);
+  --control:linear-gradient(130deg,#8af4d6,#42d8ce);
+  --ui:Cairo,Tahoma,sans-serif;
+}
+:where(button,a,input,select,textarea):focus-visible { outline:var(--focus-ring); outline-offset:3px; }
+:where(button,a) { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes reveal { from { opacity:.4; transform:translateY(6px); } }
+  @keyframes tick { 0% { transform:scale(.8); } 55% { transform:scale(1.09); } }
+}

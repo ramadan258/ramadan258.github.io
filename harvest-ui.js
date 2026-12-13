@@ -1,6 +1,6 @@
 import {analyze,columnBalance,chartY,comparisonWindow,dayCount,validatePeriod} from './harvest-model.mjs';
-import {weekdays,weekday,dateKey} from './model.mjs';
-import {fixedPeriod,formatPeriodArabic,chartKeyboardIndex} from './harvest-calendar.mjs';
+import {weekdays,weekday,dateKey,firstScheduledDate} from './model.mjs';
+import {personalPeriod,historicalPeriod,formatPeriodArabic,chartKeyboardIndex} from './harvest-calendar.mjs';
 import {periodSummary,columnAction} from './harvest-presentation.mjs';
 const numberFormat=new Intl.NumberFormat('ar-SA',{maximumFractionDigits:1});
 const shortDateFormat=new Intl.DateTimeFormat('ar-SA',{calendar:'gregory',day:'numeric',month:'short',timeZone:'UTC'});
@@ -11,17 +11,19 @@ const shortDate=key=>shortDateFormat.format(new Date(key+'T12:00:00Z'));
 const dates=(start,end)=>start===end?shortDate(start):shortDate(start)+' — '+shortDate(end);
 export function createHarvest({root,store,today=dateKey(),showDay,launchDate=window.__WA3I_SESSION_CONFIG?.officialLaunchDate||null}) {
   const $=selector=>root.querySelector(selector);
-  let principal=launchDate?fixedPeriod(7,launchDate,today):{start:today,end:today},view={...principal,unit:null,selected:null,focus:0},stack=[],quick=launchDate?7:'custom',data=null,autoCurrent=true;
+  let first=firstScheduledDate(store.snapshot().catalog),version=store.status().dataVersion;
+  const recent=length=>personalPeriod(length,first,today)||{start:today,end:today};
+  let principal=recent(7),view={...principal,unit:null,selected:null,focus:0},stack=[],quick=7,data=null,autoCurrent=true;
   let active=false,loading=false,loadError=null,request=0,detailDate=null,detailOrigin=null,detailScroll=0;
   let analyzedKey='';
   let trendVisible=innerWidth>700,trendChosen=false;
   const chart=$('#weekChart'),scroll=$('#chartScroll'),pane=root.closest('.window-content'),dialog=$('#dayDetails');
   const titleUnit={day:'الأيام',week:'الأسابيع',month:'الشهور'};
   function targetRanges() {
-    const {catalog}=store.snapshot(),end=view.end<today?view.end:today;
-    const start=view.start<catalog.started?catalog.started:view.start,comparison=comparisonWindow(view.start,view.end,today);
+    if(!first||first>today)return [];
+    const {start,end}=view,comparison=comparisonWindow(start,end,today);
     const ranges=[{start,end}];
-    if(comparison&&comparison.previous.start>=catalog.started)ranges.push(comparison.previous);
+    if(comparison&&comparison.previous.start>=first)ranges.push(comparison.previous);
     return ranges;
   }
   async function load() {
@@ -42,30 +44,47 @@ export function createHarvest({root,store,today=dateKey(),showDay,launchDate=win
     $('#periodError').textContent='';scroll.scrollLeft=0;void load();
   }
   function controls() {
-    const {catalog}=store.snapshot();
-    root.querySelectorAll('[data-period]').forEach(b=>{const selected=String(quick)===b.dataset.period;b.setAttribute('aria-checked',selected);b.disabled=b.dataset.period!=='custom'&&!launchDate;});
-    $('#periodChoice').textContent=quick==='custom'?'فترة مخصصة':number(quick)+(quick===7?' أيام':' يومًا');
-    $('#periodFrom').min=catalog.started;$('#periodFrom').removeAttribute('max');$('#periodTo').min=$('#periodFrom').value||catalog.started;$('#periodTo').removeAttribute('max');
+    const started=!!first&&first<=today;
+    $('#periodTrigger').hidden=!started;
+    root.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-checked',String(quick)===b.dataset.period));
+    $('#periodChoice').textContent=quick==='custom'?'فترة مخصصة':(autoCurrent?'آخر ':'')+number(quick)+(quick===7?' أيام':' يومًا');
+    $('#periodFrom').min=first||today;$('#periodFrom').max=today;$('#periodTo').min=$('#periodFrom').value||first||today;$('#periodTo').max=today;
     $('#harvestWeekLabel').textContent=stack.length?'تفاصيل الفترة':'';$('#harvestHeading').textContent=stack.length?titleUnit[view.unit]||'حصادي':'حصادي';
-    $('#weekPeriod').textContent=formatPeriodArabic(view.start,view.end);
+    $('#weekPeriod').textContent=started?formatPeriodArabic(view.start,view.end):'';
     root.dataset.periodStart=view.start;root.dataset.periodEnd=view.end;
     $('#harvestBack').hidden=!stack.length;$('#chooseHistoricalPeriod').disabled=!launchDate;
-    $('#chooseHistoricalPeriod').hidden=!launchDate||fixedPeriod(quick==='custom'?7:Number(quick),launchDate,today).index===0;
-    $('#historicalDate').min=launchDate||catalog.started;$('#historicalDate').max=today;
+    $('#chooseHistoricalPeriod').hidden=!launchDate||!started||first===today;
+    $('#historicalDate').min=first||today;$('#historicalDate').max=today;
     $('#harvestPath').textContent=stack.length?dates(principal.start,principal.end):'';
   }
   function render() {
-    if(!active)return;controls();
+    if(!active)return;
+    if(version!==store.status().dataVersion){
+      version=store.status().dataVersion;
+      const next=firstScheduledDate(store.snapshot().catalog);
+      if(next!==first){
+        first=next;
+        const length=quick==='custom'?7:quick;
+        setPeriod(recent(length),length,true);return;
+      }
+    }
+    controls();
     const readError=store.status().readError;
-    const ready=!loading&&!loadError&&!readError&&available();
+    const empty=!first||first>today;
+    const ready=!empty&&!loading&&!loadError&&!readError&&available();
     $('#harvestContent').hidden=!ready;$('#harvestLoadState').hidden=ready;
     $('#harvestLoadStateText').textContent=loadError||readError||!loading&&!available()?'تعذر تحميل الفترة كاملة':'جارٍ تحميل الفترة…';
     $('#harvestRetry').hidden=loading;root.setAttribute('aria-busy',loading);
+    if(empty&&!readError&&!loadError){
+      $('#harvestLoadStateText').textContent=first?'يبدأ حصادك مع أول موعد لعاداتك، '+shortDate(first)+'.':'أضف عادة ليبدأ حصادك من أول يوم مجدول لها.';
+      $('#harvestRetry').hidden=true;
+    }
+    $('#harvestAddHabit').hidden=!empty||!!readError||!!loadError;
     if(!ready)return;
     const analyticKey=[store.status().dataVersion,view.start,view.end,view.unit,root.clientWidth>=700?'wide':'narrow'].join(':');
     if(analyticKey===analyzedKey&&data){renderSelection();return;}
     const {catalog,days}=store.snapshot();
-    data=analyze({catalog,days,...view,today,width:root.clientWidth});analyzedKey=analyticKey;
+    data=analyze({catalog:{...catalog,started:first},days,...view,today,width:root.clientWidth});analyzedKey=analyticKey;
     if(!data.groups.length){$('#harvestContent').hidden=true;$('#harvestLoadState').hidden=false;$('#harvestLoadStateText').textContent='لا توجد أيام متاحة';$('#harvestRetry').hidden=true;return;}
     view.focus=Math.min(Math.max(0,view.focus),data.groups.length-1);
     const analytic=dayCount(view.start,view.end)>14;
@@ -80,7 +99,7 @@ export function createHarvest({root,store,today=dateKey(),showDay,launchDate=win
   function renderColumns(compact) {
     const existing=new Map([...chart.children].map(button=>[button.dataset.harvestKey,button]));
     const columns=data.groups.map((group,i)=>{
-      const label=data.unit==='day'?dayCount(view.start,view.end)<=7?weekdays[weekday(group.start)]:number(Number(group.start.slice(-2))):data.unit==='week'?compact?number(i+1):shortDate(group.start):monthFormat.format(new Date(group.start+'T12:00:00Z'));
+      const label=data.unit==='day'?(compact?'':weekdays[weekday(group.start)].replace(/^ال/,'')+'\n')+number(Number(group.start.slice(-2))):data.unit==='week'?compact?number(i+1):shortDate(group.start):monthFormat.format(new Date(group.start+'T12:00:00Z'));
       const key=`${data.unit}:${group.start}:${group.end}`,balance=columnBalance(group);
       let button=existing.get(key);
       if(!button){
@@ -148,7 +167,7 @@ export function createHarvest({root,store,today=dateKey(),showDay,launchDate=win
     else if(rect.right>container.right)scroll.scrollLeft+=rect.right-container.right;
   }
   function activateColumn(index) {
-    if(!data)return;autoCurrent=false;view.selected=index;view.focus=index;
+    if(!data)return;view.selected=index;view.focus=index;
     const action=columnAction(data,index);renderSelection();
     if(action.type==='day'){
       detailDate=action.date;detailOrigin=chart.querySelector(`[data-harvest-column="${index}"]`);detailScroll=pane?.scrollTop||0;
@@ -171,7 +190,7 @@ export function createHarvest({root,store,today=dateKey(),showDay,launchDate=win
     if(button.dataset.period) {
       $('#periodMenu').hidePopover();
       if(button.dataset.period==='custom') {quick='custom';autoCurrent=false;$('#historicalPeriod').hidden=true;$('#customPeriod').hidden=false;controls();$('#periodFrom').focus();}
-      else setPeriod(fixedPeriod(Number(button.dataset.period),launchDate,today),Number(button.dataset.period),true);
+      else setPeriod(recent(Number(button.dataset.period)),Number(button.dataset.period),true);
     }
     if(button.dataset.harvestColumn!==undefined)activateColumn(Number(button.dataset.harvestColumn));
     if(button.id==='harvestBack'&&stack.length){view=stack.pop();render();scroll.scrollLeft=view.scrollLeft||0;chart.querySelector(`[data-harvest-column="${view.focus}"]`)?.focus({preventScroll:true});if(pane)pane.scrollTop=view.scrollTop||0;}
@@ -188,13 +207,13 @@ export function createHarvest({root,store,today=dateKey(),showDay,launchDate=win
   });
   $('#customPeriod').addEventListener('submit',event=>{
     event.preventDefault();const start=$('#periodFrom').value,end=$('#periodTo').value;
-    try{validatePeriod(start,end);if(start<store.snapshot().catalog.started)throw Error('OUTSIDE_HISTORY');setPeriod({start,end});}
+    try{validatePeriod(start,end);if(!first||start<first||end>today)throw Error('OUTSIDE_HISTORY');setPeriod({start,end});}
     catch{$('#periodError').textContent='اختر بداية ونهاية صحيحتين ضمن سجلك.';}
   });
   $('#historicalPeriod').addEventListener('submit',event=>{
     event.preventDefault();const date=$('#historicalDate').value,length=quick==='custom'?7:Number(quick);
-    try{if(!launchDate||date<launchDate||date>today)throw Error('INVALID_DATE');setPeriod(fixedPeriod(length,launchDate,date),length);}
-    catch{$('#historicalError').textContent='اختر تاريخًا من الإطلاق وحتى اليوم؛ للسجلات الأقدم استخدم الفترة المخصصة.';}
+    try{setPeriod(historicalPeriod(length,launchDate,first,date,today),length);}
+    catch{$('#historicalError').textContent='اختر تاريخًا من أول يوم مجدول وحتى اليوم.';}
   });
   chart.addEventListener('focusin',event=>{if(event.target.dataset.harvestColumn!==undefined)focusColumn(Number(event.target.dataset.harvestColumn));});
   chart.addEventListener('keydown',event=>{
@@ -214,6 +233,6 @@ export function createHarvest({root,store,today=dateKey(),showDay,launchDate=win
     if(!trendChosen)trendVisible=width>650;analyzedKey='';render();
   });resize.observe(root);
   $('#periodFrom').value=principal.start;$('#periodTo').value=principal.end;
-  return {render,updateToday(next){today=next;analyzedKey='';if(autoCurrent&&quick!=='custom'&&!stack.length)setPeriod(fixedPeriod(Number(quick),launchDate,today),quick,true);else void load();},activate(){active=true;view.selected=null;void load();},deactivate(){active=false;closeDetails(false);if(menu.matches(':popover-open'))menu.hidePopover();},
+  return {render,updateToday(next){today=next;analyzedKey='';if(autoCurrent&&quick!=='custom'&&!stack.length)setPeriod(recent(quick),quick,true);else void load();},activate(){active=true;view.selected=null;void load();},deactivate(){active=false;closeDetails(false);if(menu.matches(':popover-open'))menu.hidePopover();},
     selectedDay:()=>detailDate};
 }

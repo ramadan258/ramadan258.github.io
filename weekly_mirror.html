@@ -630,9 +630,11 @@
 
   <div class="toast" id="toast">تم ✅</div>
 
-  <script>
+  <script src="session-config.js?v=cc3b2d800281"></script>
+  <script type="module">
+  import {deviceForm} from './device-form.mjs';
   (function () {
-    const STORAGE_KEY = "wa3i_weekly_mirror_state_v1";
+    const formStore = deviceForm("wa3i_weekly_mirror_state_v1");
     const $ = (q) => document.querySelector(q);
     const $$ = (q) => Array.from(document.querySelectorAll(q));
 
@@ -654,7 +656,7 @@
 
     const loadState = () => {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = formStore.read();
         if (!raw) return { ...defaultState };
         const parsed = JSON.parse(raw);
         return {
@@ -678,7 +680,11 @@
     };
 
     const saveState = () => {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try { formStore.save(state); }
+      catch (error) {
+        toast(error.message === 'LOCAL_DATA_RESTORED_RELOAD_REQUIRED' ? 'استُعيدت نسخة أخرى. أعد فتح الصفحة قبل المتابعة.' : 'تعذر الحفظ على الجهاز. تحقق من المساحة المتاحة.');
+        throw error;
+      }
     };
 
     const escapeHtml = (str) => String(str ?? "")

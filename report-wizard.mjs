@@ -25,6 +25,15 @@ export function reportProgress(index,total){
 export function habitAnswer(record,id){
   return ['done','no'].includes(record.habitStatus[id])?record.habitStatus[id]:'unanswered';
 }
+export function reportState(steps,record){
+  if(record?.report.finalized)return {state:'saved',percent:100};
+  // Checking a habit in the planner alone doesn't start a report.
+  if(!record||!fields.some(field=>record.report[field.name]?.trim()))return {state:'new',percent:0};
+  const questions=steps.filter(step=>step.kind!=='review');
+  const missing=questions.filter(step=>step.kind==='habit'
+    ?habitAnswer(record,step.habitId)==='unanswered':!record.report[step.name]?.trim());
+  return {state:'draft',percent:Math.round(100*(questions.length-missing.length)/questions.length),resume:missing[0]?.id||'review'};
+}
 export function reportCursorKey(projectId,uid,date){
   return 'wa3i-report-cursor-v1:'+encodeURIComponent(projectId)+':'+encodeURIComponent(uid)+':'+date;
 }

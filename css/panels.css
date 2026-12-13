@@ -1,0 +1,71 @@
+.member-design-canvas-mode .tafsir-modal-overlay { background:#020b16c4; }
+.member-design-canvas-mode .tafsir-modal-card,
+#memberCanvasWindow .member-canvas-window-card,
+.member-design-canvas-mode .device-settings {
+  color:var(--paper); background:var(--deep); border:1px solid var(--edge);
+  border-radius:var(--curve); box-shadow:0 20px 70px #0007;
+}
+.member-design-canvas-mode .tafsir-modal-head,
+.member-design-canvas-mode .device-settings header,
+#adminDashboard>header {
+  background:var(--glass); border-bottom:1px solid var(--edge);
+}
+.member-design-canvas-mode .tafsir-modal-title,
+.member-design-canvas-mode .device-settings h2 { font:900 21px/1.6 var(--ui); color:var(--paper); }
+.member-design-canvas-mode .tafsir-modal-close,.member-design-canvas-mode .device-settings [data-close] {
+  width:42px; height:42px; border-radius:50%; color:var(--paper); background:#a1dbdf0e; border-color:#b1e6e32b;
+}
+#memberCanvasWindow .member-canvas-window-body,#recoveryLibraryModal .tafsir-modal-body { background:var(--night); }
+#memberCanvasWindow[data-window-style] .member-canvas-azkar-choice,
+#memberCanvasWindow[data-window-style] .member-canvas-qa-link,
+#memberCanvasWindow .member-canvas-info-card,
+#recoveryLibraryModal .library-book-entry,
+#adminDashboard #adminQuickPanel button,
+.azkar-page .azkar-card {
+  border-radius:16px; background:var(--glass); border-color:var(--edge);
+  color:var(--paper); box-shadow:none;
+}
+#memberCanvasWindow[data-window-style] .member-canvas-azkar-choice {
+  min-height:64px; padding:14px 18px 14px 44px; align-content:center; gap:0;
+}
+#memberCanvasWindow[data-window-style] .member-canvas-azkar-choice::before { inset-inline: auto 17px; color:var(--mist); }
+#memberCanvasWindow[data-window-style] .member-canvas-azkar-choice:is(.is-morning,.is-evening) {
+  padding-inline-start:65px; min-height:86px;
+}
+#memberCanvasWindow[data-window-style] .member-canvas-azkar-choice.is-evening {
+  background:linear-gradient(130deg,#142130,#372e1e); border-color:#594b33; color:var(--sun);
+}
+#memberCanvasWindow[data-window-style] .member-canvas-azkar-choice.is-morning { color:var(--aqua); }
+.member-canvas-azkar-choice svg { position:absolute; inset-inline-start:18px; top:calc(50% - 15px); width:30px; height:30px; }
+#memberCanvasWindow[data-window-style] .member-canvas-azkar-choice__title { font-size:16px; }
+#memberCanvasWindow[data-window-style] .member-canvas-azkar-choice__copy { color:var(--mist); font-weight:600; }
+#memberCanvasWindow[data-window-style] .member-canvas-qa-link,
+#recoveryLibraryModal .library-book-entry {
+  display:flex; align-items:center; gap:12px; font:700 16px/1.65 var(--ui);
+  min-height:62px; padding:12px 16px;
+}
+#memberCanvasWindow[data-window-style] .member-canvas-qa-link::before,
+#recoveryLibraryModal .library-book-entry::after {
+  content:"‹"; order:1; margin-inline:auto 0; color:var(--aqua); font:500 26px/1 var(--ui);
+}
+#recoveryLibraryModal .library-book-entry::before {
+  content:""; flex:none; width:15px; height:21px; border-radius:3px; border:1.5px solid var(--sun);
+  background:linear-gradient(var(--sun),var(--sun)) right 3px center/1px 100% no-repeat;
+}
+#memberCanvasWindow #ahd .ahd-window-countdown { background:var(--glass); }
+#countdown .countdown>p:only-child {
+  grid-column:1/-1; text-align:center; font:800 19px/1.6 var(--ui); color:var(--success); margin:0;
+}
+#countdown:has(.countdown>p:only-child) .countdown-compact-label { display:none; }
+#countdown:has(.countdown>p:only-child) .countdown { margin:0; }
+#memberCanvasWindow :is(.member-canvas-qa-link,.member-canvas-azkar-choice):is(:hover,:focus-visible),
+#recoveryLibraryModal .library-book-entry:is(:hover,:focus-visible) { border-color:var(--aqua); }
+#adminDashboard>header { padding:16px; border-radius:var(--curve); }
+#adminDashboard #adminQuickPanel button { min-height:54px; }
+#adminDashboard #adminQuickPanel button:is(:hover,:focus-visible) { border-color:var(--aqua); }
+.azkar-page .azkar-shell { background:var(--sky); border-radius:var(--curve); }
+.azkar-page .azkar-title { color:var(--aqua); }
+.azkar-page .azkar-kicker { color:var(--sun); }
+@media(prefers-reduced-motion:no-preference) {
+  .tafsir-modal-overlay.open .tafsir-modal-body { animation:reveal .16s ease-out; }
+}

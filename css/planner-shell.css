@@ -1,0 +1,32 @@
+.khutay-window {
+  --primary:var(--aqua);
+  --text:var(--paper);
+  --muted:var(--mist);
+  --panel:var(--glass);
+  --line-teal:var(--edge);
+  --gold:var(--sun);
+  background:var(--sky);
+  border-color:var(--edge);
+  color:var(--text);
+}
+.khutay-window .window-header { background:transparent; border-color:#6bc8c225; }
+.khutay-window .window-title h1 { font-size:22px; color:var(--paper); }
+.khutay-window .window-title h1::after {
+  content:""; display:block; height:3px; border-radius:3px;
+  width:24px; margin:7px auto 0; background:var(--sun);
+}
+.khutay-window .icon-button { border-radius:50%; background:#66939211; border-color:var(--edge); }
+.khutay-window .window-footer { color:var(--mist); background:var(--night); border:0; }
+.khutay-window .save-button,.khutay-window .add-button {
+  background:var(--control); color:#062420; font-weight:800;
+  border:0; border-radius:13px; box-shadow:none; min-height:44px;
+}
+.khutay-window .date-picker { border-radius:12px; color:#d5eeef; background:#0b2132; border-color:var(--edge); }
+.khutay-window .page-heading h2 { color:var(--paper); font-size:clamp(19px,4.7vw,23px); }
+.khutay-window .eyebrow { color:var(--aqua); font-size:12px; }
+.khutay-window .add-field :is(input,textarea) { font-size:16px; background:#03131f; border-color:#2f5260; }
+.khutay-window .list-empty { color:var(--mist); font-size:14px; padding:24px 12px; }
+@media(prefers-reduced-motion:no-preference) {
+  .khutay-window .tab-panel:not([hidden]),.inline-add-form { animation:reveal .16s ease-out; }
+  .khutay-window button { transition:background-color .15s,color .15s; }
+}
