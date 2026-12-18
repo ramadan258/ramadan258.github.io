@@ -24,7 +24,12 @@ export async function openDeviceSettings() {
     '<button type="button" data-import>استيراد نسخة احتياطية</button><input type="file" accept="application/json,.json" hidden data-file>'+
     '<section data-review hidden><h3>مراجعة الاستعادة</h3><p data-summary></p><p>الاستعادة تستبدل البيانات الحالية، وليست دمجًا. أغلق تبويبات الموقع الأخرى أولًا. ستبقى البيانات السابقة محفوظة داخليًا.</p>'+
     '<button type="button" data-save-current>حفظ نسخة من البيانات الحالية</button><label><input type="checkbox" data-confirm>أوافق على استبدال بيانات هذا الجهاز بالنسخة المحددة</label>'+
-    '<button type="button" data-restore disabled>استعادة البيانات</button></section><p role="status" aria-live="polite" data-status></p></div>';
+    '<button type="button" data-restore disabled>استعادة البيانات</button></section><p role="status" aria-live="polite" data-status></p>'+
+    '<button type="button" data-library>أرشيف المكتبة</button></div>';
+  dialog.querySelector('[data-library]').onclick=()=>{
+    dialog.close();
+    document.getElementById('openRecoveryLibrary').click();
+  };
   document.body.append(dialog);
   const find=selector=>dialog.querySelector(selector),status=find('[data-status]');let candidate=null,current=null,savedCurrent=false,busy=false,restored=false,selection=0;
   const message=text=>{status.textContent=text;};

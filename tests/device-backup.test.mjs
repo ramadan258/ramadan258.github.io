@@ -162,7 +162,7 @@ test('restore errors identify quota only when storage reports quota and never ex
 
 test('settings use fresh dependency URLs and the explicit new period namespace',()=>{
  const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
- assert.match(read('local-shell.mjs'),/import\('\.\/device-settings.mjs\?v=start20261130'\)/);
+ assert.match(read('local-shell.mjs'),/import\('\.\/device-settings.mjs\?v=archive1'\)/);
  assert.match(read('device-settings.mjs'),/from '\.\/device-data.mjs\?v=start20261130'/);
  assert.equal(namespace,'wa3i-device-guest-v1:demo-device-upgrade:%2F:period-2026-11-30');
  assert.equal(plannerPrefix(namespace),namespace+':tracking-2026-11-30:planner:');
